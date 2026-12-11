@@ -20,6 +20,15 @@ static __always_inline int echo_budget(struct echo_peer *ep)
 	return 1;
 }
 
+static __always_inline int addr16_eq(const void *a, const void *b)
+{
+	__u64 x[2], y[2];
+
+	__builtin_memcpy(x, a, 16);
+	__builtin_memcpy(y, b, 16);
+	return x[0] == y[0] && x[1] == y[1];
+}
+
 /* Reflect a v4 echo, or consume our own coming back. */
 static __always_inline int echo_reflect_v4(struct ethhdr *eth, struct iphdr *iph,
 					   struct udphdr *udp, void *data_end)
@@ -31,8 +40,13 @@ static __always_inline int echo_reflect_v4(struct ethhdr *eth, struct iphdr *iph
 			return XDP_PASS;
 		__u32 ed = bpf_ntohl(eb->my_disc);
 		struct session_key *ek = bpf_map_lookup_elem(&echo_disc, &ed);
+		struct bfd_addr src;
 
 		if (!ek)
+			return XDP_PASS;
+		/* Ours comes back from our own address. */
+		key_set_v4(&src, iph->saddr);
+		if (!addr16_eq(&ek->local, &src))
 			return XDP_PASS;
 		struct session_state *es = bpf_map_lookup_elem(&bfd_sessions, ek);
 
@@ -106,6 +120,8 @@ static __always_inline int echo_reflect_v6(struct ethhdr *eth, struct ipv6hdr *i
 		struct session_key *ek = bpf_map_lookup_elem(&echo_disc, &ed);
 
 		if (!ek)
+			return XDP_PASS;
+		if (!addr16_eq(&ek->local, &ip6->saddr))
 			return XDP_PASS;
 		struct session_state *es = bpf_map_lookup_elem(&bfd_sessions, ek);
 

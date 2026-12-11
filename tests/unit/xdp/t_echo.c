@@ -159,8 +159,62 @@ static void case_echo_ttl(void)
 	map_reset();
 }
 
+/* Self-addressed at 254 from an address that is not the session's local one:
+ * not our echo coming back, so the session's echo state stays untouched. v6
+ * is a v6 session whose local ends in the v4 source's four bytes.
+ */
+static void case_echo_return_foreign(const char *name, const char *src, int v6)
+{
+	struct session_key k = v6 ? key_v6("fd00::2", "fd00::1") : key_v4("10.0.0.2", "10.0.0.1");
+	unsigned long long r0 = stat_get(BFD_STAT_ECHO_RETURNS);
+	__u32 disc = 0x33333333;
+	struct session_state st;
+	struct frame f;
+	int v, bad = 0;
+
+	if (v6) {
+		map_reset_v6();
+		arm_session_v6();
+	} else {
+		map_reset();
+		arm_session();
+	}
+	bpf_map_update_elem(echo_disc_fd, &disc, &k, BPF_ANY);
+	build_echo(&f, 254, src, src, disc, 0xa5a5a5a5);
+	v = run_frame(&f, NULL, NULL);
+	if (v != XDP_PASS) {
+		printf("     verdict %s, want XDP_PASS\n",
+		       v < 0 ? "syscall-error" : verdict_str(v));
+		bad = 1;
+	}
+	if (stat_get(BFD_STAT_ECHO_RETURNS) != r0) {
+		printf("     counted as our echo returning\n");
+		bad = 1;
+	}
+	if (!read_state(&k, &st)) {
+		bad = 1;
+	} else if (st.echo_last_seen_ns || st.echo_rx_pkts) {
+		printf("     session echo state updated (rx %llu)\n",
+		       (unsigned long long)st.echo_rx_pkts);
+		bad = 1;
+	}
+	bpf_map_delete_elem(echo_disc_fd, &disc);
+	if (v6)
+		map_reset_v6();
+	else
+		map_reset();
+	if (bad) {
+		printf("FAIL %-40s\n", name);
+		fails++;
+	} else {
+		printf("ok   %-40s ignored\n", name);
+	}
+}
+
 static void run_echo_matrix(void)
 {
+	case_echo_return_foreign("echo-return-foreign-source", "10.0.0.9", 0);
+	case_echo_return_foreign("echo-return-v4-into-v6-session", "0.0.0.1", 1);
 	case_echo_budget();
 	/* our own echo returning: 254 and self-addressed, consumed */
 	case_echo("echo-returns", 254, "10.0.0.1", "10.0.0.1", 0, 1, XDP_DROP,
@@ -294,7 +348,8 @@ static void case_echo_v6_to_us(void)
 }
 
 /* Consumed with a known discriminator, passed with an unknown one. */
-static void case_echo_v6_return(int arm_disc, int want_v, const char *name)
+/* src other than the session's local address: not ours coming back. */
+static void case_echo_v6_return(int arm_disc, const char *src, int want_v, const char *name)
 {
 	struct session_key k = key_v6("fd00::2", "fd00::1");
 	struct session_state st;
@@ -302,6 +357,7 @@ static void case_echo_v6_return(int arm_disc, int want_v, const char *name)
 	struct frame f;
 	int v, bad = 0;
 	__u32 disc = 0x33333333, nonce = 0xa5a5a5a5;
+	int ours = arm_disc && !strcmp(src, "fd00::1");
 
 	map_reset_v6();
 	arm_session_v6();
@@ -309,7 +365,7 @@ static void case_echo_v6_return(int arm_disc, int want_v, const char *name)
 	if (arm_disc)
 		bpf_map_update_elem(echo_disc_fd, &disc, &k, BPF_ANY);
 
-	build_echo_v6(&f, 254, "fd00::1", "fd00::1", disc, nonce);
+	build_echo_v6(&f, 254, src, src, disc, nonce);
 
 	before = stat_get(BFD_STAT_ECHO_RETURNS);
 	v = run_frame(&f, NULL, NULL);
@@ -319,25 +375,29 @@ static void case_echo_v6_return(int arm_disc, int want_v, const char *name)
 		       verdict_str(want_v));
 		bad = 1;
 	}
-	if (stat_get(BFD_STAT_ECHO_RETURNS) != before + (arm_disc ? 1 : 0)) {
+	if (stat_get(BFD_STAT_ECHO_RETURNS) != before + (ours ? 1 : 0)) {
 		printf("     echo-returns moved by the wrong amount\n");
 		bad = 1;
 	}
 	if (read_state(&k, &st)) {
-		unsigned long long want_pkts = arm_disc ? 1 : 0;
+		unsigned long long want_pkts = ours ? 1 : 0;
 
 		if (st.echo_rx_pkts != want_pkts) {
 			printf("     echo_rx_pkts is %llu, want %llu\n",
 			       (unsigned long long)st.echo_rx_pkts, want_pkts);
 			bad = 1;
 		}
-		if (arm_disc && st.echo_last_nonce != nonce) {
+		if (ours && st.echo_last_nonce != nonce) {
 			printf("     echo_last_nonce is %08x, want %08x\n", st.echo_last_nonce,
 			       nonce);
 			bad = 1;
 		}
-		if (arm_disc && !st.echo_last_seen_ns) {
+		if (ours && !st.echo_last_seen_ns) {
 			printf("     echo_last_seen_ns was not stamped\n");
+			bad = 1;
+		}
+		if (!ours && st.echo_last_seen_ns) {
+			printf("     echo_last_seen_ns stamped by an echo not ours\n");
 			bad = 1;
 		}
 	} else {
@@ -369,9 +429,11 @@ static void case_echo_v6_ttl(void)
 static void run_echo_v6_matrix(void)
 {
 	/* our own echo returning: 254 and self-addressed, consumed */
-	case_echo_v6_return(1, XDP_DROP, "echo-v6-returns");
+	case_echo_v6_return(1, "fd00::1", XDP_DROP, "echo-v6-returns");
 	/* same frame, a discriminator we never sent: not ours, hands off */
-	case_echo_v6_return(0, XDP_PASS, "echo-v6-return-unknown-disc");
+	case_echo_v6_return(0, "fd00::1", XDP_PASS, "echo-v6-return-unknown-disc");
+	/* a known discriminator from an address that is not ours */
+	case_echo_v6_return(1, "fd00::9", XDP_PASS, "echo-v6-return-foreign-source");
 	/* The exception requires both. */
 	case_echo_v6("echo-v6-254-not-self-rejected", 254, "fd00::2", "fd00::1", 1, XDP_DROP,
 		     BFD_STAT_REJECTED);

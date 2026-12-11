@@ -137,6 +137,54 @@ static void case_update_onto_orphan(void)
 	report("update-onto-orphan", bad, "orphan retired");
 }
 
+/* RFC 5880 s6.8.1: a zero Detect Mult or Desired Min TX is refused. */
+static void case_add_zero_refused(const char *name, uint8_t mult, uint32_t min_tx)
+{
+	unsigned char buf[256];
+	size_t n = build_add(buf, 0x4021, "10.0.0.1", "10.0.0.51");
+	struct bfddp_session_msg *s = (void *)(buf + sizeof(struct bfddp_message_header));
+	int bad = 0;
+
+	s->detect_mult = mult;
+	s->min_tx = htonl(min_tx);
+	sessions_clear();
+	feed(buf, n);
+	dp_read();
+	if (sess_by_lid(0x4021)) {
+		printf("     the session was added\n");
+		bad = 1;
+	}
+	report(name, bad, "refused");
+}
+
+/* Version 1 is the only one we read; another is skipped, the next one read. */
+static void case_unknown_version(void)
+{
+	unsigned char buf[512];
+	size_t n = build_add(buf, 0x4031, "10.0.0.1", "10.0.0.61");
+	size_t m;
+	int bad = 0;
+
+	((struct bfddp_message_header *)buf)->version = 2;
+	m = build_add(buf + n, 0x4032, "10.0.0.1", "10.0.0.62");
+	sessions_clear();
+	feed(buf, n + m);
+	dp_read();
+	if (sess_by_lid(0x4031)) {
+		printf("     the version 2 message was read\n");
+		bad = 1;
+	}
+	if (!sess_by_lid(0x4032)) {
+		printf("     the message after it was lost\n");
+		bad = 1;
+	}
+	if (!conn_alive()) {
+		printf("     the connection was dropped\n");
+		bad = 1;
+	}
+	report("unknown-version-skipped", bad, "next one read");
+}
+
 /* The v6 branch of sm_addrs: a straight 16-byte copy, no v4-mapping. */
 static void case_fresh_v6(void)
 {

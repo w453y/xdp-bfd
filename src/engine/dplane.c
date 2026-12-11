@@ -143,7 +143,7 @@ void dp_notify_state(struct session *s)
 		return;
 	}
 
-	m.h.version = 1;
+	m.h.version = BFDDP_VERSION;
 	m.h.type = htons(BFD_STATE_CHANGE);
 	m.h.id = 0; /* async */
 	m.h.length = htons(sizeof(m));
@@ -468,6 +468,12 @@ static void dp_handle_add(const struct bfddp_session_msg *sm, uint64_t t)
 	uint32_t old_tx, old_rx;
 	int was_demand;
 
+	/* RFC 5880 s6.8.1: neither may be zero; bfdd never sends it. */
+	if (!sm->detect_mult || !sm->min_tx) {
+		log_err("dplane: ADD lid=%u refused: detect multiplier %u, transmit interval %uus\n",
+			lid, sm->detect_mult, ntohl(sm->min_tx));
+		return;
+	}
 	dp_add_pair(sm, &l, &p);
 	s = dp_add_find(lid, sm, &l, &p, &fresh, &adopted);
 	if (!s)
@@ -542,7 +548,7 @@ static void dp_handle_echo_req(const struct bfddp_message_header *h, const struc
 		struct bfddp_echo e;
 	} __attribute__((packed)) m = { 0 };
 
-	m.h.version = 1;
+	m.h.version = BFDDP_VERSION;
 	m.h.type = htons(ECHO_REPLY);
 	m.h.id = h->id;
 	m.h.length = htons(sizeof(m));
@@ -562,7 +568,7 @@ void dp_send_echo_request(void)
 		struct bfddp_echo e;
 	} __attribute__((packed)) m = { 0 };
 
-	m.h.version = 1;
+	m.h.version = BFDDP_VERSION;
 	m.h.type = htons(ECHO_REQUEST);
 	m.h.length = htons(sizeof(m));
 	m.e.dp_time = htobe64(now_us());
@@ -577,7 +583,7 @@ void dp_send_capabilities(void)
 		struct bfddp_capabilities c;
 	} __attribute__((packed)) m = { 0 };
 
-	m.h.version = 1;
+	m.h.version = BFDDP_VERSION;
 	m.h.type = htons(BFD_DP_CAPABILITIES);
 	m.h.length = htons(sizeof(m));
 	m.c.capabilities = htobe64(BFDDP_CAP_SESSION_AUTH | BFDDP_CAP_AUTH_RFC_SHA1);
@@ -594,7 +600,7 @@ static void dp_handle_counters_req(const struct bfddp_message_header *h, const u
 	uint32_t lid = ntohl(*lid_be);
 	struct session *s = sess_by_lid(lid);
 
-	m.h.version = 1;
+	m.h.version = BFDDP_VERSION;
 	m.h.type = htons(BFD_SESSION_COUNTERS);
 	m.h.id = h->id;
 	m.h.length = htons(sizeof(m));
@@ -704,6 +710,11 @@ void dp_process(const uint8_t *buf, size_t len)
 	size_t plen = len - sizeof(*h);
 	uint64_t t = now_us();
 
+	if (h->version != BFDDP_VERSION) {
+		log_err("dplane: dropping a version %u message, we speak %u\n", h->version,
+			BFDDP_VERSION);
+		return;
+	}
 	switch (type) {
 	case DP_SESSION_AUTH:
 		if (plen >= BFDDP_SESSION_AUTH_MIN)

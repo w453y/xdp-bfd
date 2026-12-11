@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 /* ktx_load.c - load bfd_xdp.o, check its ABI, set tunables, attach. */
 #define _GNU_SOURCE
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
@@ -14,6 +15,7 @@
 #include <bpf/bpf.h>
 
 #include "bfd_shared.h"
+#include "bfd_abi.h"
 #include "objpath.h"
 #include "util.h"
 #include "log.h"
@@ -61,6 +63,52 @@ void ktx_heartbeat(uint64_t now)
 		*ktx_hb = now * 1000ull;
 }
 
+static const struct {
+	const char *type;
+	const char *name;
+	size_t off;
+} abi_members[] = {
+#define ABI_MEMBER(t, f) { #t, #f, offsetof(struct t, f) },
+	BFD_ABI_MEMBERS(ABI_MEMBER)
+#undef ABI_MEMBER
+};
+
+/* Every member at our offset, and no member we lack: same-size reorders too. */
+static int ktx_abi_members(const struct btf *btf, __s32 id, const char *type, const char *path)
+{
+	const struct btf_type *bt = btf__type_by_id(btf, id);
+	const struct btf_member *bm = btf_members(bt);
+	unsigned int n = btf_vlen(bt), ours = 0, k, i;
+	int bad = 0;
+
+	for (i = 0; i < sizeof(abi_members) / sizeof(abi_members[0]); i++)
+		ours += !strcmp(abi_members[i].type, type);
+	for (k = 0; k < n; k++) {
+		const char *name = btf__name_by_offset(btf, bm[k].name_off);
+		size_t off = btf_member_bit_offset(bt, k) / 8;
+
+		for (i = 0; i < sizeof(abi_members) / sizeof(abi_members[0]); i++)
+			if (!strcmp(abi_members[i].type, type) &&
+			    !strcmp(abi_members[i].name, name))
+				break;
+		if (i == sizeof(abi_members) / sizeof(abi_members[0])) {
+			log_err("kernel-tx: %s has %s.%s, this engine does not\n", path, type,
+				name);
+			bad = 1;
+		} else if (abi_members[i].off != off) {
+			log_err("kernel-tx: %s has %s.%s at offset %zu, this engine at %zu\n",
+				path, type, name, off, abi_members[i].off);
+			bad = 1;
+		}
+	}
+	if (n != ours) {
+		log_err("kernel-tx: %s has %u members in %s, this engine %u\n", path, n, type,
+			ours);
+		bad = 1;
+	}
+	return bad;
+}
+
 /* Refuse an object whose shared structs or enum-sized maps differ from ours,
  * going by its BTF. Without BTF it loads with a warning.
  */
@@ -75,6 +123,7 @@ static int ktx_abi_check(struct bpf_object *o, const char *path)
 		{ "tx_cfg", sizeof(struct tx_cfg) },
 		{ "bfd_event", sizeof(struct bfd_event) },
 		{ "bfd_ctrl_pkt", sizeof(struct bfd_ctrl_pkt) },
+		{ "xdp_auth_key", sizeof(struct xdp_auth_key) },
 	};
 	static const struct {
 		const char *map;
@@ -111,6 +160,7 @@ static int ktx_abi_check(struct bpf_object *o, const char *path)
 					path, want[i].name, (long long)got, want[i].sz);
 				bad = 1;
 			}
+			bad |= ktx_abi_members(btf, id, want[i].name, path);
 		}
 	}
 

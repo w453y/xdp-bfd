@@ -143,6 +143,14 @@ _Static_assert(offsetof(struct tx_cfg, auth_accept) == 156, "offsetof(struct tx_
 _Static_assert(sizeof(((struct tx_cfg *)0)->auth_kpad) == SHA1_BLOCK_LEN,
 	       "the mirrored key must be exactly one HMAC block");
 
+_Static_assert(offsetof(struct session_state, pad1) == 67, "offsetof(struct session_state, pad1)");
+_Static_assert(offsetof(struct session_state, pad2) == 92, "offsetof(struct session_state, pad2)");
+_Static_assert(offsetof(struct session_state, pad3) == 100, "offsetof(struct session_state, pad3)");
+_Static_assert(offsetof(struct session_state, pad4) == 164, "offsetof(struct session_state, pad4)");
+_Static_assert(offsetof(struct tx_cfg, lock) == 0, "offsetof(struct tx_cfg, lock)");
+_Static_assert(offsetof(struct tx_cfg, auth_nkeys_pad) == 154,
+	       "offsetof(struct tx_cfg, auth_nkeys_pad)");
+
 /* A keyed SHA1 packet is hashed whole, so it must fit one HMAC block. */
 _Static_assert(BFD_AUTH_SHA1_LEN == 28, "BFD_AUTH_SHA1_LEN");
 _Static_assert(BFD_MAX_LEN == 52, "BFD_MAX_LEN");

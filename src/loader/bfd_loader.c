@@ -42,6 +42,11 @@ static int file_is_empty(FILE *f)
 	return f && !fseek(f, 0, SEEK_END) && ftell(f) == 0;
 }
 
+/* Pairs silent this long, and down, are forgotten. */
+#define SILENT_FORGET_MS 60000.0
+
+static struct session_key stale[BFD_MAX_SESSIONS];
+
 /* Signed, so a newer timestamp does not wrap. */
 static double age_ms(__u64 now, __u64 then)
 {
@@ -78,6 +83,15 @@ static int on_event(void *ctx, void *data, size_t len)
 	return 0;
 }
 
+/* Only if still ours: someone may have replaced it meanwhile. */
+static void xdp_detach_ours(int ifindex, unsigned int flags, const struct bpf_program *prog)
+{
+	LIBBPF_OPTS(bpf_xdp_attach_opts, opts, .old_prog_fd = bpf_program__fd(prog));
+
+	if (bpf_xdp_detach(ifindex, flags, &opts))
+		fprintf(stderr, "not detaching: the program on the interface is no longer ours\n");
+}
+
 int main(int argc, char **argv)
 {
 	unsigned int xdp_flags = XDP_FLAGS_DRV_MODE;
@@ -97,6 +111,13 @@ int main(int argc, char **argv)
 
 	if (!ifindex) {
 		perror("if_nametoindex");
+		return 1;
+	}
+
+	int ncpu = libbpf_num_possible_cpus();
+
+	if (ncpu <= 0) {
+		fprintf(stderr, "cannot count the CPUs: %d\n", ncpu);
 		return 1;
 	}
 
@@ -132,7 +153,7 @@ int main(int argc, char **argv)
 
 	if (sess_fd < 0 || stats_fd < 0 || rb_fd < 0) {
 		fprintf(stderr, "map lookup failed\n");
-		bpf_xdp_detach(ifindex, xdp_flags, NULL);
+		xdp_detach_ours(ifindex, xdp_flags, prog);
 		return 1;
 	}
 
@@ -149,7 +170,7 @@ int main(int argc, char **argv)
 
 	if (!rb) {
 		fprintf(stderr, "ringbuf setup failed\n");
-		bpf_xdp_detach(ifindex, xdp_flags, NULL);
+		xdp_detach_ours(ifindex, xdp_flags, prog);
 		return 1;
 	}
 
@@ -165,7 +186,6 @@ int main(int argc, char **argv)
 	signal(SIGINT, on_int);
 	signal(SIGTERM, on_int);
 
-	int ncpu = libbpf_num_possible_cpus();
 	time_t last_dump = 0;
 
 	while (!stop) {
@@ -190,6 +210,7 @@ int main(int argc, char **argv)
 		struct session_key key, next;
 		void *pkey = NULL;
 		__u64 now = mono_now_ns();
+		int nstale = 0;
 
 		while (bpf_map_get_next_key(sess_fd, pkey, &next) == 0) {
 			struct session_state st;
@@ -209,14 +230,21 @@ int main(int argc, char **argv)
 						st.remote_state, (unsigned int)st.alive);
 					fflush(log);
 				}
+				/* Not before the sweep has taken it down. */
+				if (age > SILENT_FORGET_MS && !st.alive &&
+				    nstale < BFD_MAX_SESSIONS)
+					stale[nstale++] = next;
 			}
 			key = next;
 			pkey = &key;
 		}
+		/* The map has no eviction; a full one would track no new pair. */
+		for (int i = 0; i < nstale; i++)
+			bpf_map_delete_elem(sess_fd, &stale[i]);
 		fflush(stdout);
 	}
 
-	bpf_xdp_detach(ifindex, xdp_flags, NULL);
+	xdp_detach_ours(ifindex, xdp_flags, prog);
 	printf("\ndetached.\n");
 	if (log)
 		fclose(log);

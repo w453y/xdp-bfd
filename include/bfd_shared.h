@@ -61,7 +61,6 @@ struct bfd_ctrl_pkt {
 	__be32 min_echo_rx;
 } __attribute__((packed));
 
-#define BFD_VERS(h)  (((h)->vers_diag >> 5) & 0x7)
 #define BFD_DIAG(h)  ((h)->vers_diag & 0x1f)
 #define BFD_STATE(h) (((h)->flags >> 6) & 0x3)
 

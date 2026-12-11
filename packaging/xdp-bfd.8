@@ -28,6 +28,9 @@ on its own. The XDP object is ABI-checked against the engine when it loads,
 and the binary carries the object's install path, so it finds
 .I /usr/lib/xdp-bfd/bfd_xdp.o
 with no argument.
+.PP
+Echo is a measurement only: losing it never takes a session down, and
+diagnostic 2 (Echo Function Failed) is never sent.
 .SH OPTIONS
 .TP
 .BI --dplane " port|sock-path"

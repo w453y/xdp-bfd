@@ -4,6 +4,8 @@ BFD (RFC 5880, 5881, 5883) with the fast path in XDP, so sub-second timers hold 
 
 It runs standalone or as the data plane for FRR's bfdd. Single-hop and multihop, IPv4 and IPv6, echo, poll and demand mode, simple password and keyed SHA1 authentication. 1024 sessions by default, up to 8192 with `--max-sessions`.
 
+Echo is a measurement only: it reports round-trip times, but losing it never takes a session down, so diagnostic 2 (Echo Function Failed) is never sent. The control packets detect failure.
+
 ## Build
 
 ```

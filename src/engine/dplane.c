@@ -458,6 +458,9 @@ static void dp_add_log(const struct session *s, int fresh)
 		  s->detect_mult, s->passive ? " passive" : "", s->admin_down ? " shutdown" : "");
 }
 
+/* Once per run: bfdd asks for echo expecting it to detect failure. */
+static int echo_warned;
+
 static void dp_handle_add(const struct bfddp_session_msg *sm, uint64_t t)
 {
 	uint32_t flags = ntohl(sm->flags);
@@ -501,6 +504,10 @@ static void dp_handle_add(const struct bfddp_session_msg *sm, uint64_t t)
 	s->passive = !!(flags & SESSION_PASSIVE);
 	s->admin_down = !!(flags & SESSION_SHUTDOWN);
 	s->echo_on = !!(flags & SESSION_ECHO);
+	if (s->echo_on && !echo_warned) {
+		echo_warned = 1;
+		log_info("dplane: echo only measures here; losing it takes no session down\n");
+	}
 	s->echo_tx_us = (flags & SESSION_ECHO) ? ntohl(sm->min_echo_tx) : 0;
 	s->min_echo_rx_us = (flags & SESSION_ECHO) ? ntohl(sm->min_echo_rx) : 0;
 	s->min_ttl = sm->ttl ? sm->ttl : 255;

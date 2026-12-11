@@ -168,6 +168,12 @@ struct session {
 	uint64_t echo_rtt_max_win_us; /* windowed, reset each report */
 };
 
+/* A link-local address means nothing without its interface. */
+static inline uint32_t scope_of(const struct bfd_addr *a, uint32_t ifindex)
+{
+	return a->b[0] == 0xfe && (a->b[1] & 0xc0) == 0x80 ? ifindex : 0;
+}
+
 /* Demand mode (RFC 5880 s6.6), shared by fsm and ktx_mirror; the same gates as
  * bfdd.
  */

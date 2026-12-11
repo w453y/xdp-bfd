@@ -57,6 +57,9 @@ int main(void)
 
 	case_fresh();
 	case_fresh_v6();
+	case_same_pair_refused();
+	case_update_onto_other_refused();
+	case_update_onto_orphan();
 	case_update_keeps_disc();
 	case_add_without_auth();
 	case_add_without_interface();

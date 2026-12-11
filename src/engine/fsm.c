@@ -51,9 +51,10 @@ static ssize_t fsm_send(int fd, const void *buf, size_t len, const struct sockad
 
 /* RFC 5881 s4: 49152-65535. Binds fd to port on local (NULL: any), or if
  * another socket holds it, to the highest free port below the slot block,
- * away from bfdd's from 49152 up. Returns the port, or 0.
+ * away from bfdd's from 49152 up. A link-local address needs ifindex.
+ * Returns the port, or 0.
  */
-uint16_t tx_bind(int fd, int family, const struct bfd_addr *local, uint16_t port)
+uint16_t tx_bind(int fd, int family, const struct bfd_addr *local, uint32_t ifindex, uint16_t port)
 {
 	for (int p = port; p >= 49152; p = p >= SRC_PORT ? SRC_PORT - 1 : p - 1) {
 		int rc;
@@ -62,8 +63,10 @@ uint16_t tx_bind(int fd, int family, const struct bfd_addr *local, uint16_t port
 			struct sockaddr_in6 sa6 = { .sin6_family = AF_INET6,
 						    .sin6_port = htons((uint16_t)p) };
 
-			if (local)
+			if (local) {
 				memcpy(&sa6.sin6_addr, local->b, 16);
+				sa6.sin6_scope_id = scope_of(local, ifindex);
+			}
 			rc = bind(fd, (void *)&sa6, sizeof(sa6));
 		} else {
 			struct sockaddr_in sa = { .sin_family = AF_INET,
@@ -89,22 +92,27 @@ uint16_t tx_bind(int fd, int family, const struct bfd_addr *local, uint16_t port
 #define SLOT_RETRY_US 1000000ull
 static int slot_tx[SESSIONS_CEIL];
 static struct bfd_addr slot_tx_ip[SESSIONS_CEIL];
+/* A link-local local address is bound on this interface. */
+static uint32_t slot_tx_scope[SESSIONS_CEIL];
 static uint16_t slot_tx_port[SESSIONS_CEIL];
 static uint64_t slot_tx_retry_us[SESSIONS_CEIL];
 
 static int slot_sock(int slot, const struct session *s, uint16_t *port)
 {
-	if (slot_tx[slot] > 0 && !memcmp(&slot_tx_ip[slot], &s->local, 16)) {
+	uint32_t scope = scope_of(&s->local, s->ifindex);
+	int same = !memcmp(&slot_tx_ip[slot], &s->local, 16) && slot_tx_scope[slot] == scope;
+
+	if (slot_tx[slot] > 0 && same) {
 		*port = slot_tx_port[slot];
 		return slot_tx[slot] - 1;
 	}
-	if (slot_tx[slot] < 0 && !memcmp(&slot_tx_ip[slot], &s->local, 16) &&
-	    now_us() < slot_tx_retry_us[slot])
+	if (slot_tx[slot] < 0 && same && now_us() < slot_tx_retry_us[slot])
 		return -1; /* caller uses fallback */
 	if (slot_tx[slot] > 0)
-		close(slot_tx[slot] - 1); /* slot reused, new local addr */
+		close(slot_tx[slot] - 1); /* slot reused, or the local moved */
 	slot_tx[slot] = 0;
 	slot_tx_ip[slot] = s->local;
+	slot_tx_scope[slot] = scope;
 	int fd;
 
 	if (s->family == AF_INET6) {
@@ -123,7 +131,7 @@ static int slot_sock(int slot, const struct session *s, uint16_t *port)
 	}
 	tx_sockopts(fd, s->family);
 
-	uint16_t p = tx_bind(fd, s->family, &s->local, (uint16_t)(SRC_PORT + slot));
+	uint16_t p = tx_bind(fd, s->family, &s->local, s->ifindex, (uint16_t)(SRC_PORT + slot));
 
 	if (!p) {
 		log_err("slot %d: bind port %d: %s - sending from the fallback socket\n", slot,
@@ -450,6 +458,7 @@ static void tx_one(struct session *s)
 					    .sin6_port = htons(s->is_mhop ? BFD_PORT_MHOP
 									  : BFD_PORT_1HOP) };
 		memcpy(&dst.sin6_addr, s->peer.b, 16);
+		dst.sin6_scope_id = scope_of(&s->peer, s->ifindex);
 		sent = fsm_send(txfd, buf, olen, (void *)&dst, sizeof(dst));
 	} else {
 		struct sockaddr_in dst = { .sin_family = AF_INET,

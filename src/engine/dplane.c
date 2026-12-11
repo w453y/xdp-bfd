@@ -199,7 +199,8 @@ static int addr_unspecified(const struct bfd_addr *a, int family)
 	return a->b[12] == 0 && a->b[13] == 0 && a->b[14] == 0 && a->b[15] == 0;
 }
 
-static void resolve_local(int family, const struct bfd_addr *peer, struct bfd_addr *local)
+static void resolve_local(int family, const struct bfd_addr *peer, uint32_t ifindex,
+			  struct bfd_addr *local)
 {
 	int fd = socket(family, SOCK_DGRAM, 0);
 
@@ -212,6 +213,7 @@ static void resolve_local(int family, const struct bfd_addr *peer, struct bfd_ad
 		socklen_t ll = sizeof(la);
 
 		memcpy(&pa.sin6_addr, peer->b, 16);
+		pa.sin6_scope_id = scope_of(peer, ifindex);
 		if (!connect(fd, (void *)&pa, sizeof(pa)) && !getsockname(fd, (void *)&la, &ll))
 			key_set_v6(local, &la.sin6_addr);
 	} else {
@@ -226,9 +228,9 @@ static void resolve_local(int family, const struct bfd_addr *peer, struct bfd_ad
 	close(fd);
 }
 
-static void dp_resolve_local(struct session *s)
+static void dp_resolve_local(struct session *s, uint32_t ifindex)
 {
-	resolve_local(s->family, &s->peer, &s->local);
+	resolve_local(s->family, &s->peer, ifindex, &s->local);
 }
 
 /* Once a second while not Up; if the route moved, drop the old key. */
@@ -243,7 +245,7 @@ void dp_reresolve_wildcard(struct session *s, uint64_t now)
 	s->last_reresolve_us = now;
 
 	old = s->local;
-	dp_resolve_local(s);
+	dp_resolve_local(s, s->ifindex);
 	if (!addr_unspecified(&s->local, s->family) && memcmp(&old, &s->local, sizeof(old)) != 0) {
 		log_info("dplane: lid=%u wildcard local moved to a new source; re-keying the fast path\n",
 			 s->lid);
@@ -256,18 +258,44 @@ void dp_reresolve_wildcard(struct session *s, uint64_t now)
 	}
 }
 
-/* Its own session, a live one adopted under a new lid, or a fresh one. NULL if
- * the table is full.
+/* The pair the session will be keyed on: a wildcard local resolved once, so
+ * the pair checked for collisions is the pair committed.
  */
-static struct session *dp_add_find(uint32_t lid, const struct bfddp_session_msg *sm, int *fresh,
+static void dp_add_pair(const struct bfddp_session_msg *sm, struct bfd_addr *l, struct bfd_addr *p)
+{
+	int fam;
+
+	sm_addrs(sm, l, p, &fam);
+	if (addr_unspecified(l, fam))
+		resolve_local(fam, p, ntohl(sm->ifindex), l);
+}
+
+/* Its own session, a live one adopted under a new lid, or a fresh one. NULL if
+ * the table is full or another live session has the same addresses.
+ */
+static struct session *dp_add_find(uint32_t lid, const struct bfddp_session_msg *sm,
+				   const struct bfd_addr *l, const struct bfd_addr *p, int *fresh,
 				   int *adopted)
 {
 	struct session *s = sess_by_lid(lid);
-	struct session *stale;
-	struct bfd_addr l, p;
-	int fam;
+	/* An orphan is keyed on the local it resolved to; bfdd sends the
+	 * wildcard again.
+	 */
+	struct session *stale = sess_by_addr(p, l);
 
 	if (s) {
+		/* An update may move it onto another session's addresses. */
+		if (stale && stale != s && !stale->orphaned) {
+			log_err("dplane: UPDATE lid=%u refused: lid=%u has those addresses\n", lid,
+				stale->lid);
+			return NULL;
+		}
+		if (stale && stale != s) {
+			/* An orphan's teardown would clear the keys s takes over. */
+			log_info("dplane: UPDATE lid=%u replaces stale lid=%u\n", lid, stale->lid);
+			ktx_clear(stale);
+			sess_zero(stale);
+		}
 		/* bfdd reconnected with stable lids. It ran the session itself
 		 * meanwhile, so it needs our state as well as the unmark.
 		 */
@@ -276,13 +304,6 @@ static struct session *dp_add_find(uint32_t lid, const struct bfddp_session_msg 
 		s->orphaned = 0;
 		return s;
 	}
-	/* An orphan is keyed on the local it resolved to; bfdd sends the
-	 * wildcard again.
-	 */
-	sm_addrs(sm, &l, &p, &fam);
-	if (addr_unspecified(&l, fam))
-		resolve_local(fam, &p, &l);
-	stale = sess_by_addr(&p, &l);
 	if (stale && dp_hold_us && stale->orphaned && stale->state == ST_UP &&
 	    !!stale->is_mhop == !!(ntohl(sm->flags) & SESSION_MULTIHOP)) {
 		/* Graceful restart: bfdd re-registered the pair under a new
@@ -293,14 +314,14 @@ static struct session *dp_add_find(uint32_t lid, const struct bfddp_session_msg 
 		*adopted = 1;
 		return stale;
 	}
+	if (stale && !stale->orphaned) {
+		/* bfdd tells them apart by interface or VRF; the key cannot. */
+		log_err("dplane: ADD lid=%u refused: lid=%u has the same addresses on another interface or VRF\n",
+			lid, stale->lid);
+		return NULL;
+	}
 	if (stale) {
 		log_info("dplane: ADD lid=%u replaces stale lid=%u\n", lid, stale->lid);
-		/* bfdd still runs that lid; tell it the session is gone. */
-		if (!stale->orphaned && stale->state != ST_DOWN) {
-			stale->state = ST_DOWN;
-			stale->diag = 0;
-			dp_notify_state(stale);
-		}
 		ktx_clear(stale);
 		sess_zero(stale);
 	}
@@ -314,14 +335,15 @@ static struct session *dp_add_find(uint32_t lid, const struct bfddp_session_msg 
 }
 
 /* An UPDATE may move the address pair; clear the old pair's map entries. */
-static void dp_add_addrs(struct session *s, const struct bfddp_session_msg *sm, int fresh)
+static void dp_add_addrs(struct session *s, const struct bfddp_session_msg *sm,
+			 const struct bfd_addr *local, int fresh)
 {
 	struct bfd_addr old_peer = s->peer, old_local = s->local;
 
 	sm_addrs(sm, &s->local, &s->peer, &s->family);
 	s->local_wildcard = addr_unspecified(&s->local, s->family);
 	if (s->local_wildcard) {
-		dp_resolve_local(s);
+		s->local = *local;
 		if (addr_unspecified(&s->local, s->family))
 			log_err("dplane: lid=%u has no local address and none could be resolved to reach its peer; the fast path cannot key it\n",
 				s->lid);
@@ -441,10 +463,13 @@ static void dp_handle_add(const struct bfddp_session_msg *sm, uint64_t t)
 	uint32_t flags = ntohl(sm->flags);
 	uint32_t lid = ntohl(sm->lid);
 	int fresh = 0, adopted = 0;
-	struct session *s = dp_add_find(lid, sm, &fresh, &adopted);
+	struct session *s;
+	struct bfd_addr l, p;
 	uint32_t old_tx, old_rx;
 	int was_demand;
 
+	dp_add_pair(sm, &l, &p);
+	s = dp_add_find(lid, sm, &l, &p, &fresh, &adopted);
 	if (!s)
 		return;
 
@@ -459,7 +484,7 @@ static void dp_handle_add(const struct bfddp_session_msg *sm, uint64_t t)
 			d = (uint32_t)random() | 1;
 		s->wire_disc = d;
 	}
-	dp_add_addrs(s, sm, fresh);
+	dp_add_addrs(s, sm, &l, fresh);
 	sess_reindex(s);
 
 	old_tx = s->min_tx_us;

@@ -26,6 +26,7 @@ from conftest import (
     frr_rm,
     frr_start,
     frr_ns,
+    frr_peer,
     frr_vtysh,
     frr_conf_dir,
     frr_daemon_pid,
@@ -75,9 +76,9 @@ def frr_pair(request):
 
         sh(
             "sudo nsenter -t %d -n nohup %s/bfd_tx --dplane 50700"
-            " --kernel-tx eth-a --xdp-mode generic --bpf-obj %s/bfd_xdp.o"
+            " --kernel-tx eth-a --xdp-mode generic --bpf-obj %s/bfd_xdp.o%s"
             " --stats-dump /tmp/frr_rig.json >/tmp/frr_rig_engine.log 2>&1 &"
-            % (pa, root, root),
+            % (pa, root, root, frr_peer(pa)),
             capture=False,
         )
         yield pa, pb
@@ -142,8 +143,9 @@ def frr_hold(request):
         sh(
             "sudo nsenter -t %d -n nohup %s/bfd_tx --dplane 50700"
             " --dp-hold %d --kernel-tx eth-a --xdp-mode generic"
-            " --bpf-obj %s/bfd_xdp.o --stats-dump /tmp/frr_hold.json"
-            " >/tmp/frr_hold_engine.log 2>&1 &" % (pa, root, HOLD_S, root),
+            " --bpf-obj %s/bfd_xdp.o%s --stats-dump /tmp/frr_hold.json"
+            " >/tmp/frr_hold_engine.log 2>&1 &"
+            % (pa, root, HOLD_S, root, frr_peer(pa)),
             capture=False,
         )
         end = time.time() + UP_WAIT
@@ -180,9 +182,9 @@ def test_without_dp_hold_the_peer_goes_down(request):
             frr_ns(pid, "ip link set lo up")
         sh(
             "sudo nsenter -t %d -n nohup %s/bfd_tx --dplane 50700"
-            " --kernel-tx eth-a --xdp-mode generic --bpf-obj %s/bfd_xdp.o"
+            " --kernel-tx eth-a --xdp-mode generic --bpf-obj %s/bfd_xdp.o%s"
             " --stats-dump /tmp/frr_nohold.json >/tmp/frr_nohold.log 2>&1 &"
-            % (pa, root, root),
+            % (pa, root, root, frr_peer(pa)),
             capture=False,
         )
         end = time.time() + UP_WAIT

@@ -23,6 +23,7 @@ from conftest import (
     frr_rm,
     frr_start,
     frr_ns,
+    frr_peer,
     frr_vtysh,
     frr_conf_dir,
 )
@@ -104,8 +105,9 @@ def mhop(request):
         frr_ns(pb, "ip route add 10.79.1.0/24 via %s" % R2)
         sh(
             "sudo nsenter -t %d -n nohup %s/bfd_tx --dplane 50700"
-            " --kernel-tx eth-a --xdp-mode generic --bpf-obj %s/bfd_xdp.o"
-            " --stats-dump %s >/tmp/mh_rig.log 2>&1 &" % (pa, root, root, STATS),
+            " --kernel-tx eth-a --xdp-mode generic --bpf-obj %s/bfd_xdp.o%s"
+            " --stats-dump %s >/tmp/mh_rig.log 2>&1 &"
+            % (pa, root, root, frr_peer(pa), STATS),
             capture=False,
         )
 

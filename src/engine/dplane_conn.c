@@ -9,11 +9,16 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <pwd.h>
 #include <sys/stat.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <netinet/in.h>
+#include <sys/time.h>
+#include <linux/netlink.h>
+#include <linux/sock_diag.h>
+#include <linux/inet_diag.h>
 
 #include "bfddp.h"
 #include "util.h"
@@ -227,18 +232,75 @@ void dp_read(void)
 
 /* -1 means our own uid. root is always allowed. */
 static uid_t dp_peer_uid = (uid_t)-1;
+/* TCP: --dp-peer, else the frr account. -1: root and our own uid only. */
+static uid_t dp_tcp_uid = (uid_t)-1;
 
 void dp_set_peer_uid(uid_t uid)
 {
 	dp_peer_uid = uid;
 }
 
-/* UNIX sockets check SO_PEERCRED; TCP only confirms loopback. */
+/* Owner of the other end of a loopback TCP connection, from sock_diag. */
+static int dp_tcp_peer_uid(const struct sockaddr_in *us, const struct sockaddr_in *peer, uid_t *uid)
+{
+	struct {
+		struct nlmsghdr nh;
+		struct inet_diag_req_v2 r;
+	} req = {
+		.nh = {
+			.nlmsg_len = sizeof(req),
+			.nlmsg_type = SOCK_DIAG_BY_FAMILY,
+			.nlmsg_flags = NLM_F_REQUEST,
+		},
+		.r = {
+			.sdiag_family = AF_INET,
+			.sdiag_protocol = IPPROTO_TCP,
+			.idiag_states = ~0u,
+		},
+	};
+	union {
+		struct nlmsghdr nh;
+		char b[1024];
+	} resp;
+	struct timeval tv = { .tv_sec = 1 };
+	int ok = 0, fd;
+	ssize_t n;
+
+	/* The peer's socket: its source is the peer, its destination us. */
+	req.r.id.idiag_sport = peer->sin_port;
+	req.r.id.idiag_dport = us->sin_port;
+	req.r.id.idiag_src[0] = peer->sin_addr.s_addr;
+	req.r.id.idiag_dst[0] = us->sin_addr.s_addr;
+	req.r.id.idiag_cookie[0] = INET_DIAG_NOCOOKIE;
+	req.r.id.idiag_cookie[1] = INET_DIAG_NOCOOKIE;
+
+	fd = socket(AF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC, NETLINK_SOCK_DIAG);
+	if (fd < 0)
+		return 0;
+	setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+	if (send(fd, &req, sizeof(req), 0) == (ssize_t)sizeof(req)) {
+		n = recv(fd, &resp, sizeof(resp), 0);
+		if (n > 0 && NLMSG_OK(&resp.nh, (unsigned int)n) &&
+		    resp.nh.nlmsg_type == SOCK_DIAG_BY_FAMILY &&
+		    resp.nh.nlmsg_len >= NLMSG_LENGTH(sizeof(struct inet_diag_msg))) {
+			const struct inet_diag_msg *m = NLMSG_DATA(&resp.nh);
+
+			*uid = m->idiag_uid;
+			ok = 1;
+		}
+	}
+	close(fd);
+	return ok;
+}
+
+/* UNIX sockets check SO_PEERCRED, TCP the owner sock_diag reports. */
 static int dp_peer_allowed(int fd)
 {
 	/* For scan-build. */
 	struct sockaddr_storage ss = { 0 };
+	struct sockaddr_in us, peer;
 	socklen_t sslen = sizeof(ss);
+	uid_t uid;
 
 	/* SO_PEERCRED succeeds on TCP too, with uid -1. */
 	if (getsockname(fd, (void *)&ss, &sslen) != 0)
@@ -256,16 +318,28 @@ static int dp_peer_allowed(int fd)
 			return cr.uid == dp_peer_uid;
 		return cr.uid == geteuid();
 	}
+	if (ss.ss_family != AF_INET)
+		return 0;
+	memcpy(&us, &ss, sizeof(us));
 
 	sslen = sizeof(ss);
-	if (getpeername(fd, (void *)&ss, &sslen) != 0)
+	if (getpeername(fd, (void *)&ss, &sslen) != 0 || ss.ss_family != AF_INET)
 		return 0;
-	if (ss.ss_family == AF_INET) {
-		const struct sockaddr_in *si = (const void *)&ss;
-
-		return (ntohl(si->sin_addr.s_addr) >> 24) == 127;
+	memcpy(&peer, &ss, sizeof(peer));
+	if ((ntohl(peer.sin_addr.s_addr) >> 24) != 127)
+		return 0;
+	if (!dp_tcp_peer_uid(&us, &peer, &uid)) {
+		log_err("dplane: cannot tell which account opened a control connection\n");
+		return 0;
 	}
-
+	if (uid == 0 || uid == geteuid() || (dp_tcp_uid != (uid_t)-1 && uid == dp_tcp_uid))
+		return 1;
+	if (dp_tcp_uid != (uid_t)-1)
+		log_info("dplane: control connection from uid %u, only root and uid %u may connect\n",
+			 (unsigned int)uid, (unsigned int)dp_tcp_uid);
+	else
+		log_info("dplane: control connection from uid %u, only root may connect\n",
+			 (unsigned int)uid);
 	return 0;
 }
 
@@ -384,7 +458,17 @@ int dp_listen_init(const char *arg)
 		}
 		log_info("dplane: listening on 127.0.0.1:%d (bfdd: ipv4c:127.0.0.1:%d)\n", port,
 			 port);
-		log_info("dplane: TCP has no peer authorization, any local process may connect\n");
+		dp_tcp_uid = dp_peer_uid;
+		if (dp_tcp_uid == (uid_t)-1) {
+			const struct passwd *pw = getpwnam("frr");
+
+			if (pw)
+				dp_tcp_uid = pw->pw_uid;
+		}
+		if (dp_tcp_uid != (uid_t)-1)
+			log_info("dplane: accepting root and uid %u\n", (unsigned int)dp_tcp_uid);
+		else
+			log_info("dplane: no frr account; only root may connect\n");
 	}
 	fcntl(dp_listen, F_SETFL, O_NONBLOCK);
 	return 0;

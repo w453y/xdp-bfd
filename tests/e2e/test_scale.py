@@ -23,6 +23,7 @@ from conftest import (
     frr_rm,
     frr_start,
     frr_ns,
+    frr_peer,
     frr_vtysh,
     frr_conf_dir,
 )
@@ -105,8 +106,8 @@ def scale(request):
             frr_ns(pid, "ip link set lo up")
         sh(
             "sudo nsenter -t %d -n nohup %s/bfd_tx --dplane 50700 --kernel-tx eth-a"
-            " --xdp-mode generic --bpf-obj %s/bfd_xdp.o --stats-dump %s >%s 2>&1 &"
-            % (pa, root, root, STATS, LOG),
+            " --xdp-mode generic --bpf-obj %s/bfd_xdp.o%s --stats-dump %s >%s 2>&1 &"
+            % (pa, root, root, frr_peer(pa), STATS, LOG),
             capture=False,
         )
         # The peers go in once the addresses exist.

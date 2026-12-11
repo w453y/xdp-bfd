@@ -34,8 +34,10 @@ with no argument.
 Attach to FRR bfdd on the given data-plane port or Unix socket path.
 .TP
 .BI --dp-peer " user|uid"
-The account bfdd runs as. With a Unix socket it owns the socket and, with
-root, is the only account allowed to connect. Ignored for a TCP port.
+The account bfdd runs as. A TCP port admits root, the engine's own account
+and this one, or frr without the option. A Unix socket is owned by this one
+and admits root and it, or without the option root and the engine's own
+account.
 .TP
 .BI --dp-hold " sec"
 Hold sessions this many seconds after bfdd disconnects (0-86400).

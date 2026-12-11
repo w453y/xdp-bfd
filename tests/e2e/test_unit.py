@@ -20,6 +20,7 @@ from conftest import (
     frr_rm,
     frr_start,
     frr_ns,
+    frr_peer,
     frr_conf_dir,
 )
 from test_frr_peer import CONF, IP_A, IP_B, UP_WAIT, _brief_up, _peer_downs
@@ -37,6 +38,10 @@ def _systemctl(*args):
     return sh("sudo systemctl %s" % " ".join(args), check=False)
 
 
+# bfdd's account in container A, set with the unit.
+DP_PEER = ""
+
+
 def _main_pid():
     out = _systemctl("show", "-p", "MainPID", "--value", UNIT).strip()
     return int(out) if out.isdigit() else 0
@@ -48,9 +53,11 @@ def _journal():
 
 def _unit(root, pa):
     u = open(os.path.join(root, "packaging/xdp-bfd.service")).read()
+    global DP_PEER
+    DP_PEER = frr_peer(pa)
     args = (
         "--dplane 50700 --kernel-tx eth-a --xdp-mode generic --dp-hold 30 --pin %s"
-        " --bpf-obj %s/bfd_xdp.o" % (PIN, BIN)
+        " --bpf-obj %s/bfd_xdp.o%s" % (PIN, BIN, DP_PEER)
     )
     u = u.replace(
         "EnvironmentFile=/etc/xdp-bfd/engine.conf",
@@ -192,7 +199,8 @@ def _after_upgrade(root, pin):
     conf = "/tmp/%s.conf" % UNIT
     with open(conf, "w") as f:
         f.write(
-            'XDP_BFD_ARGS="--dplane 50700%s"\n' % (" --pin %s" % PIN if pin else "")
+            'XDP_BFD_ARGS="--dplane 50700%s%s"\n'
+            % (" --pin %s" % PIN if pin else "", DP_PEER)
         )
     return sh(
         "sudo %s/packaging/after-upgrade %s.service %s 2>&1; echo rc=$?"

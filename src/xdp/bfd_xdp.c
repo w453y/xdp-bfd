@@ -327,8 +327,8 @@ int bfd_observer(struct xdp_md *ctx)
 	}
 
 	/* What the engine mirrors and would otherwise have to poll for. */
-	int changed = !st->last_seen_ns || st->remote_state != BFD_STATE(bfd) ||
-		      st->remote_flags != (bfd->flags & 0x3f) ||
+	int moved = st->remote_state != BFD_STATE(bfd);
+	int changed = !st->last_seen_ns || moved || st->remote_flags != (bfd->flags & 0x3f) ||
 		      st->detect_mult != bfd->detect_mult ||
 		      st->min_tx_us != bpf_ntohl(bfd->min_tx) ||
 		      st->min_rx_us != bpf_ntohl(bfd->min_rx) ||
@@ -371,11 +371,12 @@ int bfd_observer(struct xdp_md *ctx)
 	/* RFC 5880 s6.8.7: the peer sends no faster than our Required Min RX,
 	 * jitter included, so twice that is a forger. The packet has counted
 	 * above; it is neither answered nor passed up, so a flood can fill
-	 * neither the transmit ring nor the socket. Poll and Final are exempt,
-	 * within a budget of their own.
+	 * neither the transmit ring nor the socket. Poll, Final and a new state
+	 * are exempt, within a budget of their own: before Up only the packets
+	 * passed up move userspace's state machine.
 	 */
 	if (cfg) {
-		if (bfd->flags & (BFD_F_POLL | BFD_F_FINAL)) {
+		if ((bfd->flags & (BFD_F_POLL | BFD_F_FINAL)) || moved) {
 			if (now - st->pf_win_ns > PF_WIN_NS) {
 				st->pf_win_ns = now;
 				st->pf_n = 0;

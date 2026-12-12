@@ -18,11 +18,11 @@ and the reject mask refused any session with the multihop flag set.
 ## 1. The minimum, and where it can be enforced
 
 bfdd sends the negotiated value: `mh_ttl` for a multihop session and
-255 for a single-hop one. So one rule covers both cases —
+255 for a single-hop one. So one rule covers both cases:
 
     accept if ttl >= cfg->min_ttl
 
-— and single-hop sessions, carrying 255, behave exactly as before. The
+Single-hop sessions, carrying 255, behave exactly as before. The
 `SESSION_MULTIHOP` flag is not consulted for this at all.
 
 The problem is *where*. The GTSM check sits in the parser, before the
@@ -34,10 +34,10 @@ Deferring the check unconditionally would cost every rejected packet a
 hash lookup first, so the parser keeps its cheap path and consults one
 bit in `prog_flags`:
 
-- TTL 255 — accepted here, unchanged, always.
-- Our own echo returning (dst 3785, TTL 254, self-addressed) —
+- TTL 255: accepted here, unchanged, always.
+- Our own echo returning (dst 3785, TTL 254, self-addressed):
   unchanged.
-- Anything else — if no multihop session exists on this box, drop
+- Anything else: if no multihop session exists on this box, drop
   immediately as before. Otherwise defer.
 
 The deferred check runs after the config lookup and drops unless the
@@ -55,7 +55,7 @@ including the cheap early filter.
 ## 2. Port 4784
 
 This was missed on the first pass and is worth recording as such. The
-TTL work was written, tested against an injector, and passed — but the
+TTL work was written, tested against an injector, and passed, but the
 injector sent to 3784, so it validated the rule against packets that
 were not multihop at all. Real traffic arrives on 4784, and the parser
 accepted only 3784, so it was passed to a stack where nothing listens.
@@ -65,14 +65,14 @@ bounce captures the inbound destination port before rewriting L4 and
 replies to whichever port the frame arrived on, so it needs no flag.
 Userspace binds 4784 for both families, drains it in the main loop with
 the same demux as single-hop (`your_disc` first, address pair as
-fallback), and selects the destination port per session — and *that*
+fallback), and selects the destination port per session, and *that*
 does need `SESSION_MULTIHOP`, because it cannot be inferred from
 `min_ttl`: a multihop session with a minimum of 255 is legal.
 
 For IPv6 the multihop socket deliberately does **not** set
 `IPV6_MINHOPCOUNT`. The single-hop socket sets it to 255 so the kernel
 discards low-hop packets before userspace sees them, which is right
-there and fatal here — multihop packets arrive below 255 by definition.
+there and fatal here: multihop packets arrive below 255 by definition.
 The per-session minimum is enforced in XDP instead, so nothing is
 given up.
 
@@ -80,7 +80,7 @@ given up.
 
 The kernel bounce reuses the received frame as its reply. For
 single-hop that is correct by accident: the packet arrives at 255 and
-leaves at 255. For multihop it is wrong — the reply would go out
+leaves at 255. For multihop it is wrong: the reply would go out
 already decremented, lose more on the return path, and be measured
 against the peer's own minimum. The session would come up in one
 direction and fail in the other, presenting as a flapping peer rather
@@ -114,7 +114,7 @@ anywhere does not weaken GTSM anywhere else.
 Case D exercises the restore. Twenty injected packets at TTL 210 with a
 correct discriminator produced twenty replies at TTL 255 and none at
 210. The injected packets are separable from live session traffic by
-their traffic class — scapy leaves it at zero, FRR sets 0xc0 — and the
+their traffic class (scapy leaves it at zero, FRR sets 0xc0) and the
 bounce preserves it, so the replies to injected packets are
 identifiable. For v6 those replies also read `udp sum ok`, confirming
 the mandatory checksum is recomputed correctly over a frame whose
@@ -131,7 +131,7 @@ Evidence: `m9-v4-ttl-restore.pcap`, `m9-v6-hoplimit-restore.pcap`,
 ## 5. Traps worth recording
 
 The engine's own reject mask refused `SESSION_MULTIHOP`, logging
-`rejected (unsupported flags 0x1)` — the same mask that had to lose
+`rejected (unsupported flags 0x1)`, the same mask that had to lose
 `SESSION_ECHO` in m8. The rejection was in the engine's log, not
 bfdd's, and time was lost reading bfdd's dataplane code first.
 
@@ -142,7 +142,7 @@ rather than arbitrary; a slot has to be freed before testing.
 
 tcpdump omits the `class`/`flowlabel` prefix from v6 output entirely
 when both are zero, which is exactly the case for injected packets and
-their replies. A pattern expecting that prefix silently misses them —
+their replies. A pattern expecting that prefix silently misses them;
 the twenty replies were in the capture the whole time. Match on
 `IP6 (hlim` instead, or check the packet arithmetic.
 

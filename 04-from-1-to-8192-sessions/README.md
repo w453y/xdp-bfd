@@ -1,14 +1,14 @@
 # Part 4: from 1 session to 8192
 
-Blog: [Building xdp-bfd, part 4](https://w453y.me/writing/xdp-bfd-4-from-1-to-8192-sessions/) (2026-07-26, updated 2026-09-25)
-Milestone: m6 multi-session, [m6-multisession/](m6-multisession/), was `milestones/06-multisession` (main commit `a26d838`, PR #3, 2026-07-13)
-Writeup: no section. The FRR buffer bug from this milestone is told inside [After the review pass: IPv6](../writeup.md#after-the-review-pass-ipv6-milestones07-ipv6).
+Blog post: [part 4](https://w453y.me/writing/xdp-bfd-4-from-1-to-8192-sessions/), 2026-07-26, updated 2026-09-25
+Milestone: m6 multi-session, [m6-multisession/](m6-multisession/) (main commit `a26d838`, PR #3, 2026-07-13)
+Writeup: no section. The FRR buffer bug from this milestone is told inside [IPv6](../writeup.md#ipv6-m7).
 
 ## Question
 
 What breaks when the engine runs more than one session, and where does scaling stop?
 
-## Finding (July, on this branch)
+## Result: July, on this branch
 
 - m6 changes: sessions demuxed by {peer, local} address pair, one source port per session, single-writer map ownership (the kernel acks a Final through `final_seq` instead of clearing userspace's `tx_cfg`), and `alive` transitions by compare-and-swap.
 - 2 sessions: 0 flaps under L3 each; killing FRR on one peer took that session down in 31.2 ms while the other stayed Up ([kill-isolation.txt](m6-multisession/kill-isolation.txt)). 200 forged packets with IP options from a third host: all rejected, both sessions untouched ([spoof-2sess.txt](m6-multisession/spoof-2sess.txt)).
@@ -16,7 +16,7 @@ What breaks when the engine runs more than one session, and where does scaling s
 - 64 sessions ([scale-64.txt](m6-multisession/scale-64.txt)): five bugs. Source ports from 49152 collided with bfdd's own allocator; AdminDown had no exit; INADDR_ANY sourcing broke address demux; reconcile tore down sessions on a stable reconnect; and bfdd's dataplane client lost every registration after its 8 KB output buffer filled (40 of 64 registered). The last is FRR's: reported as FRRouting/frr#22638, fixed in #22645, with a reproducer that needs no dataplane ([dplane_sink.py](m6-multisession/dplane_sink.py), [reproduce-scale.md](m6-multisession/reproduce-scale.md)).
 - Under L3 at 64 sessions, 19 sessions flapped together from one late RX softirq and recovered in about 50 ms. That is the false-flap boundary of a shared softirq, quantified.
 
-## Finding (September, on main only)
+## Result: September, on main only
 
 The blog post's second half is the September scale work. None of its evidence is on this branch; it went straight to `main`:
 
@@ -31,26 +31,24 @@ The blog post's second half is the September scale work. None of its evidence is
 
 [07-checking-my-own-work/investigations/main-loop/README.md](../07-checking-my-own-work/investigations/main-loop/README.md) (August) is the groundwork for the event-loop change: what the loop did per pass and why a tick under one jiffy did nothing.
 
-## Where the series, the branch and main disagree
+## Corrections
 
-1. **Source ports.** The blog says per-session ports started at 49152 and collided with bfdd. The m6 README says they moved to 65472 + slot after the 64-session run. `main` now uses `BFD_SRC_PORT = 65536 - BFD_MAX_SESSIONS`, 64512-65535 at the default 1024, and [reproduction.md](../reproduction.md) still says 65472-65535.
-2. **Session count.** writeup.md's m5 section says "Multi-session capable (64)". `main` defaults to 1024 and allows 8192.
-3. **Evidence names.** The m6 README's file list leaves out `bfd-m6-16sess-L3.pcap` (65 MB), `scale-16.txt`, `scale-64.txt`, `reproduce-scale.md`, `dplane_sink.py` and both `64sess` captures. All are in the table below.
+1. Source ports: the blog says per-session ports started at 49152 and collided with bfdd. The m6 README says they moved to 65472 + slot after the 64-session run. `main` now uses `BFD_SRC_PORT = 65536 - BFD_MAX_SESSIONS`, 64512-65535 at the default 1024, and [reproduction.md](../reproduction.md) still says 65472-65535.
+2. Session count: writeup.md's m5 section says the maps and daemon handle 64 sessions. `main` defaults to 1024 and allows 8192.
+3. Evidence names: the m6 README's file list leaves out `bfd-m6-16sess-L3.pcap.gz` (7.3 MB; the 62 MB pcap was gzipped on 2026-12-12 and the original is still in git history), `scale-16.txt`, `scale-64.txt`, `reproduce-scale.md`, `dplane_sink.py` and both `64sess` captures. All are in the table below.
 
-## Since then
+## Later, on main
 
 - FRRouting/frr#22645 is merged to master. Part 8 of the series puts bfdd's per-connection limit at about 58 sessions on releases without it.
 
 ## Evidence
-
-Folder README: [m6-multisession/README.md](m6-multisession/README.md)
 
 13 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 
 | File | Was | Type | Size |
 |---|---|---|---|
 | [m6-multisession/README.md](m6-multisession/README.md) | `milestones/06-multisession/README.md` | notes | 4.2 KB |
-| [m6-multisession/bfd-m6-16sess-L3.pcap](m6-multisession/bfd-m6-16sess-L3.pcap) | `milestones/06-multisession/bfd-m6-16sess-L3.pcap` | capture | 62.3 MB |
+| [m6-multisession/bfd-m6-16sess-L3.pcap.gz](m6-multisession/bfd-m6-16sess-L3.pcap.gz) | `milestones/06-multisession/bfd-m6-16sess-L3.pcap` | capture, gzip | 7.3 MB |
 | [m6-multisession/bfd-m6-2sess-L3.pcap](m6-multisession/bfd-m6-2sess-L3.pcap) | `milestones/06-multisession/bfd-m6-2sess-L3.pcap` | capture | 11.2 MB |
 | [m6-multisession/bfd-m6-64sess-flapwindow.pcap.gz](m6-multisession/bfd-m6-64sess-flapwindow.pcap.gz) | `milestones/06-multisession/bfd-m6-64sess-flapwindow.pcap.gz` | capture, gzip | 2.8 MB |
 | [m6-multisession/bfd-m6-64sess-killwindow.pcap.gz](m6-multisession/bfd-m6-64sess-killwindow.pcap.gz) | `milestones/06-multisession/bfd-m6-64sess-killwindow.pcap.gz` | capture, gzip | 2.3 MB |

@@ -1,4 +1,4 @@
-# xdp-bfd — research archive
+# xdp-bfd: research archive
 
 The measurement and engineering record behind [xdp-bfd](https://github.com/w453y/xdp-bfd).
 This branch holds documentation and evidence only; the tool itself lives
@@ -63,13 +63,13 @@ Questions asked after the fact, each answered with a measurement.
 
 ## Tools
 
-[tools/](tools/) — the instruments that produced these numbers, the
+[tools/](tools/): the instruments that produced these numbers, the
 support-matrix arm runner, and the standalone rigs the test suites
 replaced.
 
 ## Review
 
-[review/](07-checking-my-own-work/review/) — an outside reviewer's read of the tree, and what
+[review/](07-checking-my-own-work/review/): an outside reviewer's read of the tree, and what
 came of it.
 
 ## Branding

@@ -1,7 +1,7 @@
 # Part 8: shipping it
 
-Blog: [Building xdp-bfd, part 8](https://w453y.me/writing/xdp-bfd-8-shipping-it/) (2026-09-22, updated 2026-09-27)
-On this branch: the support-matrix harness and two recorded arms, [support-matrix/](support-matrix/), was `tools/matrix/` (from `main` `b6a09c9`, 2026-09-18; moved here 2026-09-21)
+Blog post: [part 8](https://w453y.me/writing/xdp-bfd-8-shipping-it/), 2026-09-22, updated 2026-09-27
+On this branch: the support-matrix harness and two recorded arms, [support-matrix/](support-matrix/) (from `main` `b6a09c9`, 2026-09-18; moved here 2026-09-21)
 Writeup: no section.
 
 ## Question
@@ -33,19 +33,17 @@ Two arms are recorded:
 | `systemctl reload` and package upgrades hand over with `--pin` | PR #19, #22; did not work on a real install until PR #27, see [part 9](../09-real-hardware/) |
 | README cut from 786 to 266 words, the rest moved to the wiki | the [wiki](https://github.com/w453y/xdp-bfd/wiki) |
 
-## Where the series, the branch and main disagree
+## Corrections
 
-1. **clang and kernels.** The blog says the build needs clang 17. Both recorded arms run clang 14.0.6 and fail to build the object natively, which fits. `main`'s wiki (Requirements) still says clang 17 or later and Linux 6.1 or later. `main` PR #35 (`b1ff22c`, 2026-10-23), "load on 6.1 and 6.8 kernels with any supported clang", came after the blog; whether it changes the blog's kernel list (Ubuntu 22.04 stock failing) was not checked with a build here.
-2. **Hitless reload.** The blog says reload and upgrade are hitless. Part 9 found neither worked on hardware.
-3. **M9.** `m9-flood.md` sat in `tools/matrix/` but is a flood benchmark, not a matrix arm. It is now in [10-under-attack/vm-floods/](../10-under-attack/vm-floods/). `support-matrix/README.md` still calls the folder `tools/matrix/`.
+1. clang and kernels: the blog says the build needs clang 17. Both recorded arms run clang 14.0.6 and fail to build the object natively, which fits. `main`'s wiki (Requirements) still says clang 17 or later and Linux 6.1 or later. `main` PR #35 (`b1ff22c`, 2026-10-23), "load on 6.1 and 6.8 kernels with any supported clang", came after the blog; whether it changes the blog's kernel list (Ubuntu 22.04 stock failing) was not checked with a build here.
+2. Hitless reload: the blog says reload and upgrade are hitless. Part 9 found neither worked on hardware.
+3. M9: `m9-flood.md` sat in `tools/matrix/` but is a flood benchmark, not a matrix arm. It is now in [10-under-attack/vm-floods/](../10-under-attack/vm-floods/). `support-matrix/README.md` still calls the folder `tools/matrix/`.
 
 ## Scripts that do not run as committed
 
 - [support-matrix/run-arm.sh](support-matrix/run-arm.sh) sets `SRC_ROOT` to two levels above itself, which on this branch is the branch root with no Makefile, so every build step fails. It needs a `main` checkout.
 
 ## Evidence
-
-Folder README: [support-matrix/README.md](support-matrix/README.md)
 
 4 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 

@@ -1,14 +1,14 @@
 # Part 1: why does software BFD flap?
 
-Blog: [Building xdp-bfd, part 1](https://w453y.me/writing/xdp-bfd-1-why-software-bfd-flaps/) (2026-07-06)
-Milestone: m1 baseline, [m1-baseline/](m1-baseline/), was `milestones/01-baseline` (main commit `d11cd76`, 2026-07-06)
+Blog post: [part 1](https://w453y.me/writing/xdp-bfd-1-why-software-bfd-flaps/), 2026-07-06
+Milestone: m1 baseline, [m1-baseline/](m1-baseline/) (main commit `d11cd76`, 2026-07-06)
 Writeup: [section 1](../writeup.md#1-the-problem), [section 2](../writeup.md#2-measuring-the-folklore), [section 3](../writeup.md#3-first-surprise-the-folklore-is-partly-wrong)
 
 ## Question
 
 Does FRR's bfdd hold a 3x10ms session under CPU load on the same host, and if not, why?
 
-## Finding
+## Result
 
 - Rig: three Ubuntu 26.04 VMs (kernel 7.0, virtio-net) on an isolated Proxmox bridge, FRR 10.5.1, capture on the hypervisor bridge.
 - bfdd under the stress-ng ladder: L1 survives; L2 max gap 750 ms; L3 (timer pressure) 44 flaps in 120 s with p99 still 10.16 ms; L4 (4 SCHED_FIFO hogs) p99 287 ms, about 40% of packets never sent.
@@ -17,15 +17,13 @@ Does FRR's bfdd hold a 3x10ms session under CPU load on the same host, and if no
 
 The series and writeup.md agree on every number in this part.
 
-## Since then
+## Later, on main
 
 - The baseline rig is VMs. Part 9 repeats the comparison on four physical machines; stock bfdd flapped 18,910 times across 957 of 1022 sessions under L4 there.
 - The m2 observer files used to sit in `milestones/01-baseline`. They belong to part 2 and are in [02-transmit-out-of-userspace/m2-observer/](../02-transmit-out-of-userspace/m2-observer/).
 - The 160-line daemon itself was not committed.
 
 ## Evidence
-
-Folder README: [m1-baseline/README.md](m1-baseline/README.md)
 
 6 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 

@@ -1,7 +1,7 @@
 # Part 9: running it on real hardware
 
-Blog: [Building xdp-bfd, part 9](https://w453y.me/writing/xdp-bfd-9-real-hardware/) (2026-09-30, updated 2026-10-01)
-Milestone: m12 bare metal, [m12-bare-metal/](m12-bare-metal/), was `milestones/12-bare-metal` (recorded on this branch as `b4f5deb`, 2026-09-30, and later commits to 2026-10-03; fixes on main PR #23 to #28)
+Blog post: [part 9](https://w453y.me/writing/xdp-bfd-9-real-hardware/), 2026-09-30, updated 2026-10-01
+Milestone: m12 bare metal, [m12-bare-metal/](m12-bare-metal/) (recorded on this branch as `b4f5deb`, 2026-09-30, and later commits to 2026-10-03; fixes on main PR #23 to #28)
 Writeup: no section. writeup.md section 7 still lists bare metal as future work.
 
 This part covers m12's rig, ladder, three hardware-only bugs, the package, reply latency and the priority race. m12's flood and hostile-hour runs are in [part 10](../10-under-attack/).
@@ -10,7 +10,7 @@ This part covers m12's rig, ladder, three hardware-only bugs, the package, reply
 
 Do the VM results hold on physical NICs with no hypervisor, at the session count the engine now ships for?
 
-## Finding
+## Result
 
 - Rig: four machines on a dedicated switch. In m12's text, m1 runs the engine and FRR, m2 is the FRR peer with every session in software, m3 generates load, m4 only captures (switch mirror, NIC timestamps). i5-12500, Intel I210 with native XDP, Ubuntu 26.04, kernel 7.0. These m1-m4 are machine names, not milestones.
 - Mesh: 1022 sessions, 40 of them at 3x10ms. Ladder scaled to 12 threads. L3 did nothing to either implementation; everything happened in L4.
@@ -34,20 +34,18 @@ Do the VM results hold on physical NICs with no hypervisor, at the session count
 
 The blog and m12 agree on these numbers.
 
-## Where the series, the branch and main disagree
+## Corrections
 
-1. **Part 8's hitless reload and upgrade.** The blog for part 8 says they work; this part shows they did not until #27.
-2. **writeup.md section 7** and `03-results-frr-hardening/benchmarks/README.md` call the VM absolutes provisional until bare metal. This part is that run.
-3. **Evidence m12's README does not name:** in `tools/`, `hwts.py` and `soak.sh`. Run B10 has analysis but no `runs/` folder; B12 has `runs/` and no analysis, and its log says "no engine" where the text says "with a data plane". C1, R1 to R6 and S1 have runs only. `lat-L0r` and `lat-L4-itr0-poll` are not in the latency table.
-4. **Full captures.** m12's README says the full captures (4 to 6 million packets each) are kept offline. Only the four 10 s L4 extracts in `captures/` are on the branch.
+1. Part 8's hitless reload and upgrade: the blog for part 8 says they work; this part shows they did not until #27.
+2. writeup.md section 7 and `03-results-frr-hardening/benchmarks/README.md` call the VM absolutes provisional until bare metal. This part is that run.
+3. Files the m12 README does not name: in `tools/`, `hwts.py` and `soak.sh`. Run B10 has analysis but no `runs/` folder; B12 has `runs/` and no analysis, and its log says "no engine" where the text says "with a data plane". C1, R1 to R6 and S1 have runs only. `lat-L0r` and `lat-L4-itr0-poll` are not in the latency table.
+4. Full captures: m12's README says the full captures (4 to 6 million packets each) are kept offline. Only the four 10 s L4 extracts in `captures/` are on the branch.
 
 ## Scripts that do not run as committed
 
 - [tools/run.sh](m12-bare-metal/tools/run.sh) writes to `tools/runs/`, not the sibling `runs/` folder the results are in.
 
 ## Evidence
-
-Folder README: [m12-bare-metal/README.md](m12-bare-metal/README.md). The m12 README names the hostile-hour runs (`runs/H1` to `runs/H4`), `F-flood.txt`, `flood-hw.txt` and the flood scripts by their old relative paths; those files are now in [10-under-attack/m12-floods/](../10-under-attack/m12-floods/), with the same layout.
 
 97 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 

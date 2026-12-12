@@ -34,7 +34,7 @@ DUT->peer inter-packet gaps from host pcap (10ms nominal):
 | L4 | 8.82 | 287 | 960ms | flapped hard (~40% TX missing) |
 
 Key point: L2/L3 p99 looks perfect while max exceeds the 30ms detect
-budget by 25-32x — rare massive starvation events invisible to
+budget by 25-32x: rare massive starvation events invisible to
 percentile monitoring, each one fatal to the session.
 
 ## Results: XDP observer + kernel detection sweep

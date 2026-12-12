@@ -1,14 +1,14 @@
 # Part 2: getting transmit out of userspace
 
-Blog: [Building xdp-bfd, part 2](https://w453y.me/writing/xdp-bfd-2-getting-tx-out-of-userspace/) (2026-07-10)
-Milestones: m2 observer, [m2-observer/](m2-observer/), was part of `milestones/01-baseline` (main commit `d11cd76`); m3 TX bake-off, [m3-tx-bakeoff/](m3-tx-bakeoff/), was `milestones/02-tx-bakeoff` (main commit `e4290f8`, 2026-07-07)
+Blog post: [part 2](https://w453y.me/writing/xdp-bfd-2-getting-tx-out-of-userspace/), 2026-07-10
+Milestones: m2 observer, [m2-observer/](m2-observer/) (main commit `d11cd76`); m3 TX bake-off, [m3-tx-bakeoff/](m3-tx-bakeoff/) (main commit `e4290f8`, 2026-07-07)
 Writeup: [section 4](../writeup.md#4-the-tx-bake-off), [section 5](../writeup.md#5-rx-clocked-tx-the-design)
 
 ## Question
 
 Which transmit design keeps a 3x10ms session up under four SCHED_FIFO hogs at priority 50, without running the BFD process at real-time priority?
 
-## Finding
+## Result
 
 | TX design | flaps | p50 | p99 | max gap |
 |---|---|---|---|---|
@@ -26,14 +26,14 @@ Which transmit design keeps a 3x10ms session up under four SCHED_FIFO hogs at pr
 - Two bugs found in captures, not logs: an unsigned timestamp subtraction that wrapped to about 18 quintillion ms (fixed with a signed delta, then written again in userspace three weeks later), and a 32.6 ms Init loop from a suppressed Final at the Up transition.
 - The chart for the table above is [03-results-frr-hardening/benchmarks/charts/gap-survival.png](../03-results-frr-hardening/benchmarks/charts/gap-survival.png).
 
-## Where the series, the branch and main disagree
+## Corrections
 
-1. **Detection overshoot.** The blog post (dated 2026-07-10) already says the extra 3-4 ms came from the userspace loop, not the 5 ms sweep. The branch reached that in August: [07-checking-my-own-work/investigations/sweep-ladder/README.md](../07-checking-my-own-work/investigations/sweep-ladder/README.md) and [07-checking-my-own-work/investigations/tick-ladder/README.md](../07-checking-my-own-work/investigations/tick-ladder/README.md). The post was revised after its date without an "updated" note.
-2. **Two engines facing each other.** The post and writeup.md section 5 state that two engines exchanged about 690,000 packets in 5 s. That run is [07-checking-my-own-work/investigations/symmetric-ktx/README.md](../07-checking-my-own-work/investigations/symmetric-ktx/README.md), dated 2026-09-02. [07-checking-my-own-work/m11-review-hardening/README.md](../07-checking-my-own-work/m11-review-hardening/README.md) section 1 re-measured it and the storm did not reproduce: 850 packets with the gate off, while the sessions flapped 348 to 494 times per run. So two engines facing each other still do not hold sessions, as part 10 of the series says, but the 690,000-packet storm has been recorded once.
-3. **Ringbuf consumer.** writeup.md section 5 says the kernel sweep pushes events through a ring buffer and that the consumer is "still not written". `main` has one (`src/engine/ktx.c`).
-4. **Starved detection.** writeup.md section 5 says starving the loop delays detection anyway. [07-checking-my-own-work/investigations/starved-detection/README.md](../07-checking-my-own-work/investigations/starved-detection/README.md) measures it.
+1. Detection overshoot: the blog post (dated 2026-07-10) already says the extra 3-4 ms came from the userspace loop, not the 5 ms sweep. The branch reached that in August: [07-checking-my-own-work/investigations/sweep-ladder/README.md](../07-checking-my-own-work/investigations/sweep-ladder/README.md) and [07-checking-my-own-work/investigations/tick-ladder/README.md](../07-checking-my-own-work/investigations/tick-ladder/README.md). The post was revised after its date without an "updated" note.
+2. Two engines facing each other: the post and writeup.md section 5 state that two engines exchanged about 690,000 packets in 5 s. That run is [07-checking-my-own-work/investigations/symmetric-ktx/README.md](../07-checking-my-own-work/investigations/symmetric-ktx/README.md), dated 2026-09-02. [07-checking-my-own-work/m11-review-hardening/README.md](../07-checking-my-own-work/m11-review-hardening/README.md) section 1 re-measured it and the storm did not reproduce: 850 packets with the gate off, while the sessions flapped 348 to 494 times per run. So two engines facing each other still do not hold sessions, as part 10 of the series says, but the 690,000-packet storm has been recorded once.
+3. Ringbuf consumer: writeup.md section 5 says the kernel sweep pushes events through a ring buffer and that the consumer is "still not written". `main` has one (`src/engine/ktx.c`).
+4. Starved detection: writeup.md section 5 says starving the loop delays detection anyway. [07-checking-my-own-work/investigations/starved-detection/README.md](../07-checking-my-own-work/investigations/starved-detection/README.md) measures it.
 
-## Since then
+## Later, on main
 
 - `main` keeps the same split: XDP replies and sweeps, userspace runs the state machine, bring-up and the slow rate while Down.
 
@@ -42,8 +42,6 @@ Which transmit design keeps a 3x10ms session up under four SCHED_FIFO hogs at pr
 - [03-results-frr-hardening/benchmarks/charts/make_chart.py](../03-results-frr-hardening/benchmarks/charts/make_chart.py) reads `/mnt/user-data/uploads/`, and five of its six inputs (`cdf-bfd-m3-*.txt`) are not on the branch. The gap data can be rebuilt from the m3 captures below.
 
 ## Evidence
-
-Folder README: [m3-tx-bakeoff/README.md](m3-tx-bakeoff/README.md). The m2 observer is described in [01-why-software-bfd-flaps/m1-baseline/README.md](../01-why-software-bfd-flaps/m1-baseline/README.md).
 
 22 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 

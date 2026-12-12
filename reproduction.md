@@ -235,7 +235,7 @@ Two things have to be true before any of this works, and neither is
 obvious from a failing session.
 
 **bfdd needs the key extension.** Stock `bfddp_session_msg` has no field
-for a key — upstream it is a `/* TODO: missing authentication. */` — and
+for a key: upstream it is a `/* TODO: missing authentication. */`, and
 no guard either, so stock bfdd offloads an authenticated session and then
 transmits it in the clear while `show bfd peer` reports authentication
 enabled. The engine fails closed against that and the session simply
@@ -290,11 +290,11 @@ flapping session with both authentication counters flat.
 
 Engine counters, via `kill -USR1`:
 
-- `auth-bad` — a digest, key id or sequence number that did not verify.
+- `auth-bad`: a digest, key id or sequence number that did not verify.
   Should be 0 in steady state; a non-zero value climbing against a flat
   `rx_pkts` on the same session is the signature of a stale receive
   window.
-- `auth-mismatch` — the A bit and the session disagree. A small number at
+- `auth-mismatch`: the A bit and the session disagree. A small number at
   bring-up is the window between a session being added over bfddp and its
   keys arriving in the following message; it should stop climbing.
 

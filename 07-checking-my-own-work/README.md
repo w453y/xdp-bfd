@@ -1,10 +1,10 @@
 # Part 7: checking my own work
 
-Blog: [Building xdp-bfd, part 7](https://w453y.me/writing/xdp-bfd-7-checking-my-own-work/) (2026-09-15, updated 2026-09-24)
+Blog post: [part 7](https://w453y.me/writing/xdp-bfd-7-checking-my-own-work/), 2026-09-15, updated 2026-09-24
 On this branch:
 - the outside review, 2026-08-16, summarised in [review/README.md](review/README.md) (implemented on main as `4f80b69`, PR #8, 2026-09-03)
-- ten investigations from 2026-08 and early 2026-09, [investigations/](investigations/), was `investigations/` at the root
-- m11 two reviews, [m11-review-hardening/](m11-review-hardening/), was `milestones/11-review-hardening` (main `db432e8`, PR #10, 2026-09-14)
+- ten investigations from 2026-08 and early 2026-09, [investigations/](investigations/)
+- m11 two reviews, [m11-review-hardening/](m11-review-hardening/) (main `db432e8`, PR #10, 2026-09-14)
 - the measurement scripts in `tools/measure/` and `tools/retired-rigs/`
 
 Writeup: no section.
@@ -13,7 +13,7 @@ Writeup: no section.
 
 Most of the engine runs in the kernel and most of its tests were written by the same person. What do an outside reviewer, a fuzzer and a re-check of old measurements find?
 
-## Finding
+## Result
 
 **The outside review.** It read the tree at `8b8282e` and wrote four documents: a 20-finding code review, an architecture assessment, a testing plan and a proposal for running the engine on both ends. All 20 findings were real. The one that mattered most: `bpf_xdp_attach` leaves the program attached when the process dies, so after a SIGKILL XDP kept answering from a frozen config. Now attached through a `bpf_link`, which the kernel removes with its owner. Another: XDP and userspace validated packets separately; a packet claiming 200 bytes with 24 present was dropped by one and accepted by the other.
 
@@ -48,13 +48,13 @@ Most of the engine runs in the kernel and most of its tests were written by the 
 | XDP fuzzing, about 10 million inputs, no violations; about 28 CI checks per PR; four test layers | `main` tests and CI; not recorded here |
 | Sending three times faster than the RFC allows at 300 ms against a 100 ms peer | `7645574` and `1ec44f6` (2026-09-23/24) |
 
-## Where the series, the branch and main disagree
+## Corrections
 
-1. **The four review documents** were never committed. `review/README.md` is a summary; [main-loop](investigations/main-loop/README.md), [tick-ladder](investigations/tick-ladder/README.md), [starved-detection](investigations/starved-detection/README.md) and [symmetric-ktx](investigations/symmetric-ktx/README.md) cite `02-architecture`, `03-testing` and `04-symmetric-deployment.md`, which are not on the branch.
-2. **Dead-man bound.** m11 sets 1 s. Part 9 found that too tight on hardware; `main` PR #25 defaults to 3 s.
-3. **Dates.** The blog is dated 2026-09-15 but describes work to the end of September.
-4. **Branch names.** dp-fuzz, wedged-ktx, symmetric-ktx and m11 cite `review-fixes`; netns-rig cites "the review branch". Neither exists now.
-5. **Evidence the folder READMEs do not name:** `dp-fuzz/repro-before-fix.txt` and `repro-after-fix.txt`; all four files in `m11-review-hardening`. The generating script for the t+15 s and t+45 s samples in symmetric-ktx is not committed.
+1. The four review documents were never committed. `review/README.md` is a summary; [main-loop](investigations/main-loop/README.md), [tick-ladder](investigations/tick-ladder/README.md), [starved-detection](investigations/starved-detection/README.md) and [symmetric-ktx](investigations/symmetric-ktx/README.md) cite `02-architecture`, `03-testing` and `04-symmetric-deployment.md`, which are not on the branch.
+2. Dead-man bound: m11 sets 1 s. Part 9 found that too tight on hardware; `main` PR #25 defaults to 3 s.
+3. Dates: the blog is dated 2026-09-15 but describes work to the end of September.
+4. Branch names: dp-fuzz, wedged-ktx, symmetric-ktx and m11 cite `review-fixes`; netns-rig cites "the review branch". Neither exists now.
+5. Evidence the folder READMEs do not name: `dp-fuzz/repro-before-fix.txt` and `repro-after-fix.txt`; all four files in `m11-review-hardening`. The generating script for the t+15 s and t+45 s samples in symmetric-ktx is not committed.
 
 ## Scripts that do not run as committed
 
@@ -65,8 +65,6 @@ Most of the engine runs in the kernel and most of its tests were written by the 
 - [tools/measure/starved_detection.py](../tools/measure/starved_detection.py) parses tcpdump's BFD decode, which `03-results-frr-hardening/benchmarks/tools/bfdwire.py` notes breaks on tcpdump 4.99.4.
 
 ## Evidence
-
-Folder READMEs: [review](review/README.md), [m11-review-hardening](m11-review-hardening/README.md), [tools](../tools/README.md), [tools/measure/README.md](../tools/measure/README.md)
 
 54 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 

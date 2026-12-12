@@ -442,9 +442,9 @@ the maximum inter-packet gap per session, filtered to active sessions.
 
 The reference build's own median spans 22.3 to 27.1 ms across two runs
 of identical code. The dev build sits inside that spread. So the result
-is a bound rather than a null: the always-on additions — the per-RX
+is a bound rather than a null: the always-on additions (the per-RX
 source-MAC copy, the widened TTL condition, one more field in the
-transmit config — cost less than this testbed can resolve, and the
+transmit config) cost less than this testbed can resolve, and the
 resolution is roughly 5 ms of median spread at this scale. That is not
 the same as zero, and the tail figures should not be read as dev being
 faster; adding work to the receive path cannot improve tail latency,
@@ -499,7 +499,7 @@ RFC 5880 Section 6.8.9 requires that echo packets are not sent faster
 than the interval the neighbour advertises it can receive them at, so
 the effective interval is the larger of the two. For a session handled
 by the daemon, bfdd performs that negotiation. For a session offloaded
-to a data plane, nothing did — and the two ends of the problem sat on
+to a data plane, nothing did, and the two ends of the problem sat on
 opposite sides of the socket.
 
 **The daemon half.** `bs_echo_timer_handler()`, which performs the
@@ -523,7 +523,7 @@ stores it in the session map, and reports it.
 The engine also had the mirror of the same bug in the other direction:
 it advertised its own Required Min Echo RX as zero, which RFC 5880
 Section 4.1 defines as "cannot receive echo packets". No conforming
-neighbour would ever have echoed at it — which is why every reflector
+neighbour would ever have echoed at it, which is why every reflector
 test before this used a hand-built frame. The advertisement is now the
 value from the ADD, gated on the same flag that gates reflection, so
 what is advertised always matches what the reflector will actually
@@ -533,7 +533,7 @@ neighbour's echo detection would tear the session down.
 
 With both halves in place the chain closes: neighbour advertises,
 engine reports, daemon negotiates, engine transmits at the negotiated
-interval. Verified end to end — with the neighbour advertising 200ms
+interval. Verified end to end, with the neighbour advertising 200ms
 against a locally configured 50ms, the observed cadence is 200ms; it
 was 50ms before, in violation of the RFC.
 

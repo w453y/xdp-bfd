@@ -62,7 +62,7 @@ true.
 
 Three things make those numbers mean something. The checksum is validated
 by tcpdump, which folds the v6 pseudo-header independently of
-`echo_build_v6` — recomputing it in the test would only prove the test
+`echo_build_v6`; recomputing it in the test would only prove the test
 agrees with itself. The payload match ties each return to a specific
 transmission, where a count of 254 frames would have passed on any 254
 frame on the bridge. And the negative arm is the same code sending the same

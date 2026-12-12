@@ -16,7 +16,7 @@ and those are called out below rather than quietly changed.
 **The fast path outlived the engine.** `bpf_xdp_attach` leaves the program
 attached when the process dies. After a SIGKILL, XDP kept answering every
 control packet from a frozen `tx_config` while nothing drove the session
-and bfdd was not running — the exact failure this project exists to
+and bfdd was not running: the exact failure this project exists to
 prevent, produced by the tool meant to prevent it. Now attached through a
 `bpf_link`, so the kernel detaches when the process dies, with no
 cooperation from us.
@@ -65,16 +65,16 @@ bug as FRR #22638/#22645, on the other side of the same socket.
 
 ## Where the fix differs from the proposal
 
-**Finding 19 — sweeper arming.** The review reads as an objection to the
+**Finding 19: sweeper arming.** The review reads as an objection to the
 CAS being set before `bpf_timer_init`. That ordering is the only safe one:
 initialising first would have two CPUs both calling `bpf_timer_init` and
 `bpf_timer_start` on the same timer. The real problem, which the review
 also names, is that the arming calls can fail, their returns were
-discarded, and `inited` is already 1 — so on a kernel without timer support
+discarded, and `inited` is already 1, so on a kernel without timer support
 the sweep silently never arms. The error is now recorded in the sweep map
 and counted to stat slot 10, which must stay flat.
 
-**Finding 3 — partial send.** Rated high; in practice the trigger is not a
+**Finding 3: partial send.** Rated high; in practice the trigger is not a
 short write but the EAGAIN path above. Fixed as an outbox rather than a
 retry, because `dp_notify_state` runs inside the per-session tick and even
 a 1ms wait per message would cost tens of milliseconds in one pass. This
@@ -84,7 +84,7 @@ loop's pacing is upstream of transmit and detect timing.
 same reason as the previous review: both planes include the same header
 from the same tree in the same build, so they cannot disagree. The failure
 that actually bites is a stale loaded program against rebuilt userspace,
-where the kernel uses the old `value_size` — invisible to a compile-time
+where the kernel uses the old `value_size`, invisible to a compile-time
 assert. A version field checked at attach time would catch it, and that is
 the item worth doing instead.
 
@@ -108,8 +108,8 @@ The matrix grew from 33 cases to 39 and the stat map from 9 slots to 11.
 
 **Coverage gap, stated rather than papered over:** nothing in the suite
 exercises the userspace socket path. `inject_matrix` asserts on BPF
-counters and userspace has none, so both halves of finding 2 — the shared
-predicate and the userspace GTSM — are reasoned rather than wire-proven on
+counters and userspace has none, so both halves of finding 2 (the shared
+predicate and the userspace GTSM) are reasoned rather than wire-proven on
 that side. Closing that needs the veth rig from the testing document.
 
 The address-move path in finding 6 also has no test: it needs bfdd to send
@@ -136,5 +136,5 @@ The symmetric-deployment document argues that two engines facing each other
 produce a ping-pong storm at RTT period rather than the silence the README
 claims, and proposes a kernel-side pacing gate. `rx_clocked_tx` does indeed
 hold no pacing state of any kind, so the premise is sound as far as reading
-the code goes — but two engines have never faced each other on this
+the code goes; but two engines have never faced each other on this
 testbed. That capture comes before any of it is built.

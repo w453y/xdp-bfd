@@ -14,7 +14,7 @@ session_key widened from two __be32 fields to two 16-byte bfd_addr
 fields. v4 addresses are stored v4-mapped, so v4 and v6 keys are
 unambiguous in one map. Both hash maps (bfd_sessions, tx_config) move
 to the 32-byte key, and the XDP RX path and the userspace shim share a
-single key_set_v4() encoder in bfd_shared.h. No v6 code in this step —
+single key_set_v4() encoder in bfd_shared.h. No v6 code in this step;
 it is purely the layout change, proven not to disturb v4.
 
 Evidence: abi-regress-v4.pcap. A single 300ms session, DUT
@@ -90,15 +90,15 @@ corruption.
 The reply path becomes family-branched. The L2 swap is shared; the L3
 swap is per-family (checksum-neutral either way). v4 keeps udp->check
 = 0 and the IP-checksum trim recompute. v6 gets a full UDP checksum
-recompute — pseudo-header (swapped addresses, length, nexthdr) plus
-UDP header plus the fixed 24-byte payload — as a 34-word fold, with the
+recompute: pseudo-header (swapped addresses, length, nexthdr) plus
+UDP header plus the fixed 24-byte payload, as a 34-word fold, with the
 RFC 768 zero-to-0xffff rule. The fold runs before bpf_xdp_adjust_tail
 (which invalidates packet pointers) and never reads past payload byte
 24, all of which survives the trim; the v6 trim patches
 ipv6hdr.payload_len, since there is no IP checksum.
 
 Validated in two stages. In 4a both TX paths ran concurrently: host
-tcpdump showed alternating frames — kernel echoes ([udp sum ok], the
+tcpdump showed alternating frames: kernel echoes ([udp sum ok], the
 peer's flowlabel preserved because the frame is rewritten in place)
 interleaved with userspace slot-socket frames (the virtio offload
 artifact). Every kernel-echoed frame validated. In 4b the userspace
@@ -107,7 +107,7 @@ and all checksums validate.
 
 ### Baseline: v6 userspace TX vs v4 kernel TX under the ladder
 
-Captured deliberately before the v6 kernel reply existed — the number
+Captured deliberately before the v6 kernel reply existed: the number
 step 4 had to beat, measured with both sessions live on one engine
 during a single run of the bench-1 ladder (L3 timer storm 120s, L4
 SCHED_FIFO prio-50 60s; 300ms timers, 900ms budget). pcap:
@@ -134,7 +134,7 @@ Same ladder, 300ms timers, both sessions live. pcap: v6-L34-ktx.pcap.
     kernel reply           0         300ms       300.5ms       0
 
 The engine log is silent through both stages and wire transitions are
-0/0. v6 is now indistinguishable from v4 under RT starvation — the
+0/0. v6 is now indistinguishable from v4 under RT starvation; the
 19-flaps-per-minute cost of userspace TX at 300ms timers is exactly
 what the kernel reply eliminates.
 
@@ -162,7 +162,7 @@ Testbed notes:
 - The target your_disc must be read from a BFD capture (the peer's
   Your Discriminator, or the DUT's own My Discriminator in a DUT-TX
   capture) and copied exactly. A single mistyped hex digit fails demux
-  and is indistinguishable from a correct rejection — verify against
+  and is indistinguishable from a correct rejection; verify against
   the wire, do not hand-transcribe from log output.
 - vmbr3 forwards forged-source unicast v6 tap-to-tap, but the bridge
   master does not see it (learned unicast is not flooded up to the
@@ -173,7 +173,7 @@ Testbed notes:
 ## Environmental findings (not code bugs, recorded for reuse)
 
 - Scale-mesh provisioning: persist the peer mesh with `write memory`
-  immediately after building it — unpersisted vtysh config evaporates
+  immediately after building it; unpersisted vtysh config evaporates
   on any frr/bfdd restart. Provision v6 addresses with `printf %x`,
   not decimal, or the local addresses the engine binds will not exist
   on the interface (EADDRNOTAVAIL on slot bind). tcpdump v6 prefix
@@ -184,7 +184,7 @@ Testbed notes:
   ephemeral range), permanently stealing the port from the engine;
   SO_REUSEADDR does not recover it. Fixed by reserving the port:
   net.ipv4.ip_local_reserved_ports = 50700 (sysctl.d/90-bfd-dplane.conf).
-  Do NOT also reserve the slot range 65472-65535 — reserved_ports
+  Do NOT also reserve the slot range 65472-65535; reserved_ports
   blocks explicit bind() as well as ephemeral assignment, so the engine
   could not bind its own slots.
 - Orphaned daemons from a /opt/frr-master build can hold the dplane
@@ -203,7 +203,7 @@ args; packaged frr stopped and disabled first).
 Registration: fixed. Both the initial connect and a bfdd restart
 delivered all 64 registrations (32 native-v6 + 32 v4 keys). bfdd
 counters after the cycle: Output full events 0, Output bytes peak
-8120 — the buffer filled to the old failure line and was flushed
+8120; the buffer filled to the old failure line and was flushed
 through. Under packaged 10.5.1 the same mesh delivered ~40 and tore
 down 6 on re-add; that behavior is gone.
 
@@ -219,7 +219,7 @@ cost of a clean restart: 58 non-Up transitions (28 v4 + 30 v6); the
 A SIGKILL of bfdd sends nothing and is fully hitless: 0 DELETEs, 64
 held, 64 adopted, 0 wire transitions. Root cause confirmed three
 ways: engine log (58 DELETE + holding 6), byte-counting sink
-(patched: ADD=64 DELETE=58; packaged 10.5.1: ADD=58 DELETE=0 —
+(patched: ADD=64 DELETE=58; packaged 10.5.1: ADD=58 DELETE=0,
 reconfirming #22638 and showing 10.5.1 loses the entire shutdown
 burst, which is why earlier restarts under it were hitless), and
 host tcpdump. Reported upstream as
@@ -247,7 +247,7 @@ bfdd cycle mid-run. pcap: m7-scale-mixed-window.pcap.gz.
 
 All 64 sessions up with down-events 0 after each level; wire
 transitions 0/0 per family across the 197s window (2.91M packets).
-Per-slot max TX gaps sit in one band for both families — worst
+Per-slot max TX gaps sit in one band for both families: worst
 overall 14.5ms (a v6 slot), worst v4 13.96ms, everything under half
 the 30ms detect budget. The m6 v4-only baseline showed correlated
 stall flaps at this N; the mixed-family run beats it, and v6 is
@@ -260,7 +260,7 @@ bfd peers counters` leaks input-buffer space in bfd_dplane_expect()
 (the pulldown is gated on 3+ messages per call, but the synchronous
 path consumes exactly one) and a full buffer is then misread as the
 peer closing, so bfdd RSTs a healthy connection at a deterministic
-reply ordinal — 64 + 39 = 103 replies per connection, in strict
+reply ordinal: 64 + 39 = 103 replies per connection, in strict
 alternation. Reported as
 [FRRouting/frr#22693](https://github.com/FRRouting/frr/issues/22693);
 fix submitted as

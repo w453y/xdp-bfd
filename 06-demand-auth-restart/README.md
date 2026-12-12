@@ -1,8 +1,8 @@
 # Part 6: demand mode, auth and hitless restarts
 
-Blog: [Building xdp-bfd, part 6](https://w453y.me/writing/xdp-bfd-6-auth-and-hitless-restart/) (2026-09-06, updated 2026-09-27)
-Milestone: m10 authentication, [m10-auth/](m10-auth/), was `milestones/10-auth` (recorded on this branch 2026-09-10 as `8c00c0f`; code on main `1beae5c`, PR #9, 2026-09-14)
-Writeup: [After multihop: authentication](../writeup.md#after-multihop-authentication-milestones10-auth)
+Blog post: [part 6](https://w453y.me/writing/xdp-bfd-6-auth-and-hitless-restart/), 2026-09-06, updated 2026-09-27
+Milestone: m10 authentication, [m10-auth/](m10-auth/) (recorded on this branch 2026-09-10 as `8c00c0f`; code on main `1beae5c`, PR #9, 2026-09-14)
+Writeup: [Authentication](../writeup.md#authentication-m10)
 
 ## Question
 
@@ -27,19 +27,17 @@ Can the engine do the three RFC 5880 features it lacked in August: authenticatio
 | bfdd sends current and future keys; the engine switches on expiry | FRRouting/frr#23331 (above) | m10 README section 9 |
 | 68 authenticated sessions up on the mesh; 1024-session final mesh | not recorded | none |
 
-## Where the series, the branch and main disagree
+## Corrections
 
-1. **HMAC or RFC SHA1.** The blog and the m10 README say the engine follows bfdd's HMAC. `main` PR #38 (`b724eb0`, 2026-10-31) does both: HMAC towards bfdd and RFC 5880 s6.7.4 SHA1 towards other implementations. Part 10 of the series, dated 2026-10-03, still says HMAC only.
-2. **Dates.** The blog is dated 2026-09-06; the branch records auth on 2026-09-10, `main` merged it on 2026-09-14, and `--pin` on 2026-09-24. The post's 2026-09-27 update covers them.
-3. **writeup.md section 7** still lists authentication and demand mode as open.
+1. HMAC or RFC SHA1: the blog and the m10 README say the engine follows bfdd's HMAC. `main` PR #38 (`b724eb0`, 2026-10-31) does both: HMAC towards bfdd and RFC 5880 s6.7.4 SHA1 towards other implementations. Part 10 of the series, dated 2026-10-03, still says HMAC only.
+2. Dates: the blog is dated 2026-09-06; the branch records auth on 2026-09-10, `main` merged it on 2026-09-14, and `--pin` on 2026-09-24. The post's 2026-09-27 update covers them.
+3. writeup.md section 7 still lists authentication and demand mode as open.
 
 ## Scripts that do not run as committed
 
 - [eventA.sh](m10-auth/eventA.sh) and [eventB.sh](m10-auth/eventB.sh) expect `snap_engine.py` and `snap_peer.sh` in `/tmp` on the hosts and write `/tmp/A_engine_t0.json` and `/tmp/eventA.pcap`. The committed results carry other names (`eventA-engine-t0.json`, `flap-eventA.pcap.gz`).
 
 ## Evidence
-
-Folder README: [m10-auth/README.md](m10-auth/README.md)
 
 17 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 

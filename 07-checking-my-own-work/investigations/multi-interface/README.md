@@ -89,8 +89,8 @@ One program, two interfaces, both native mode through a bpf_link. `ens19` from
   egress interface and source MAC from `--kernel-tx` alone, so every
   second-link echo left by the first link, self-addressed to an address
   reachable only via the second. Nothing looped them back. The control
-  session stayed Up throughout — echo is advisory and never merged into the
-  verdict — so the only witness was a return counter pinned at zero while
+  session stayed Up throughout; echo is advisory and never merged into the
+  verdict, so the only witness was a return counter pinned at zero while
   the transmit counter climbed normally. Echo now resolves egress per
   session from the ifindex in the ADD.
 - No detach. Interfaces are attached on demand and released only when the

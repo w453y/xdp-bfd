@@ -42,7 +42,7 @@ severities and still a hard constraint.
 Inherent to the design rather than a defect in it.
 
 XDP bounces a control packet on receipt. There is no timer between arrival
-and transmission — that is the whole point, and it is what gives the engine
+and transmission; that is the whole point, and it is what gives the engine
 its headline property: TX cannot be preempted by userspace CPU starvation
 because TX is not in userspace.
 
@@ -68,8 +68,8 @@ That constraint is currently absent from the README, which lists symmetric
 deployment as untested rather than as unsupported. It should say
 unsupported, with this document as the reason.
 
-The asymmetric case — one xdp-bfd engine against stock bfdd, which is every
-deployment the project has actually measured — is unaffected and is what
+The asymmetric case (one xdp-bfd engine against stock bfdd, which is every
+deployment the project has actually measured) is unaffected and is what
 all the published benchmarks describe.
 
 ## 4. What was NOT measured

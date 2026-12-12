@@ -1,19 +1,19 @@
 # Part 3: results, FRR, and hardening
 
-Blog: [Building xdp-bfd, part 3](https://w453y.me/writing/xdp-bfd-3-plugging-into-frr/) (2026-07-19, updated 2026-09-24)
+Blog post: [part 3](https://w453y.me/writing/xdp-bfd-3-plugging-into-frr/), 2026-07-19, updated 2026-09-24
 Milestones:
-- m4 FRR dataplane, [m4-frr-dataplane/](m4-frr-dataplane/), was `milestones/03-frr-dataplane` (main commit `4f22749`, 2026-07-07)
-- m5 hardening, [m5-hardening/](m5-hardening/), was `milestones/04-hardening` (main `7311f8e`, PR #1, 2026-07-11)
-- shared ABI refactor, [abi-refactor/](abi-refactor/), was `milestones/05-abi-refactor` (main `bd9d367`, PR #2, 2026-07-12)
-- benchmarks on the m5-hardening binary, [benchmarks/](benchmarks/), was `benchmarks/` at the root
+- m4 FRR dataplane, [m4-frr-dataplane/](m4-frr-dataplane/) (main commit `4f22749`, 2026-07-07)
+- m5 hardening, [m5-hardening/](m5-hardening/) (main `7311f8e`, PR #1, 2026-07-11)
+- shared ABI refactor, [abi-refactor/](abi-refactor/) (main `bd9d367`, PR #2, 2026-07-12)
+- benchmarks on the m5-hardening binary, [benchmarks/](benchmarks/)
 
-Writeup: [section 6](../writeup.md#6-results), [section 7](../writeup.md#7-limitations-and-roadmap), [Since this writeup: the m5-hardening work](../writeup.md#since-this-writeup-the-m5-hardening-work), [After m5: a review-and-hardening pass](../writeup.md#after-m5-a-review-and-hardening-pass-milestones05-abi-refactor)
+Writeup: [section 6](../writeup.md#6-results), [section 7](../writeup.md#7-limitations-and-roadmap), [After the writeup: m5 hardening](../writeup.md#after-the-writeup-m5-hardening), [After m5: review and ABI fixes](../writeup.md#after-m5-review-and-abi-fixes-abi-refactor)
 
 ## Question
 
 Does the RX-clocked path hold the whole stress ladder at normal priority, can stock FRR drive it, and does it reject packets it should not answer?
 
-## Finding
+## Result
 
 | Level | p50 | p99 | max | flaps |
 |---|---|---|---|---|
@@ -30,15 +30,15 @@ Does the RX-clocked path hold the whole stress ladder at normal priority, can st
 - Shared ABI: three hand-synced copies of the map structs became one header. Packets with IP options are now dropped in XDP; a bfddp framing error closes the connection instead of resyncing.
 - [benchmarks/README.md](benchmarks/README.md): on the m5 binary, stock bfdd 107 flaps across L3 and L4 against 0 for xdp-bfd, plus detection latency and pacing at idle.
 
-## Where the series, the branch and main disagree
+## Corrections
 
-1. **Restarts.** writeup.md section 7 says sessions drop and re-establish across a bfdd restart. The m5 section right below it says `--dp-hold` fixed that. The blog post adds that `--dp-hold` does not cover a clean FRR stop, where bfdd sends deletes; the branch records the cause in part 5's IPv6 milestone (clean shutdown drains 58 of 64 DELETEs after #22645).
-2. **Unix socket.** writeup.md says the fix was merged. Part 8 of the series says released FRR still needs TCP, because the fix is only on master.
-3. **The ~1000-session mesh** the blog post uses to find the clean-stop gap is not on this branch.
-4. **Labels.** This part's text says m4 and m5; the directories are `03-frr-dataplane` and `04-hardening`. The headings in `04-hardening` and `05-abi-refactor` still name branches `m5-hardening` and `refactor-shared-abi`, which no longer exist. Commit hashes cited in `05-abi-refactor/README.md` were squashed into `bd9d367`.
-5. **Flap counts.** 44 (part 1, L3 alone) and 107 (benchmarks, L3 and L4 in one window) are different windows, not a contradiction; [benchmarks/README.md](benchmarks/README.md) says so.
+1. Restarts: writeup.md section 7 says sessions drop and re-establish across a bfdd restart. The m5 section right below it says `--dp-hold` fixed that. The blog post adds that `--dp-hold` does not cover a clean FRR stop, where bfdd sends deletes; the branch records the cause in part 5's IPv6 milestone (clean shutdown drains 58 of 64 DELETEs after #22645).
+2. Unix socket: writeup.md says the fix was merged. Part 8 of the series says released FRR still needs TCP, because the fix is only on master.
+3. The ~1000-session mesh the blog post uses to find the clean-stop gap is not on this branch.
+4. Labels: this part's text says m4 and m5; the directories are `03-frr-dataplane` and `04-hardening`. The headings in `04-hardening` and `05-abi-refactor` still name branches `m5-hardening` and `refactor-shared-abi`, which no longer exist. Commit hashes cited in `05-abi-refactor/README.md` were squashed into `bd9d367`.
+5. Flap counts: 44 (part 1, L3 alone) and 107 (benchmarks, L3 and L4 in one window) are different windows, not a contradiction; [benchmarks/README.md](benchmarks/README.md) says so.
 
-## Since then
+## Later, on main
 
 - `main` keeps `--dp-hold`, the validation rules and the shared header (`include/bfd_shared.h`).
 - writeup.md section 7's roadmap (bare metal, multi-session, IPv6, continuity across restarts) was done in parts 4, 5, 6 and 9.
@@ -49,8 +49,6 @@ Does the RX-clocked path hold the whole stress ladder at normal priority, can st
 - [benchmarks/charts/make_chart.py](benchmarks/charts/make_chart.py) reads `/mnt/user-data/uploads/`; see part 2.
 
 ## Evidence
-
-Folder READMEs: [m4-frr-dataplane](m4-frr-dataplane/README.md), [m5-hardening](m5-hardening/README.md), [abi-refactor](abi-refactor/README.md), [benchmarks](benchmarks/README.md)
 
 47 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 

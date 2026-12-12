@@ -5,7 +5,7 @@ implement, and the only one that could not be done the way the others
 were. Every earlier milestone moved work into the driver because the
 work was cheap: compare a TTL, compare a discriminator, rewrite a
 header. Authentication asks for a keyed digest over the whole packet,
-and the kernel offers the XDP program nothing to compute one with —
+and the kernel offers the XDP program nothing to compute one with:
 `bpf_crypto_*` is skcipher only, encrypt and decrypt, with no hashing
 and no HMAC anywhere in the BTF.
 
@@ -29,8 +29,8 @@ no patch attached, deliberately: changing it would break interoperation
 with every deployed FRR.
 
 **Stock bfdd cannot send a key to a data plane.** `bfddp_session_msg`
-has no field for one — upstream it is a `/* TODO: missing
-authentication. */` — and there is no guard either, so stock bfdd will
+has no field for one: upstream it is a `/* TODO: missing
+authentication. */`, and there is no guard either, so stock bfdd will
 offload an authenticated session and then transmit it in the clear while
 `show bfd peer` reports authentication enabled. Everything measured here
 runs against a bfdd carrying a protocol extension written for this
@@ -170,8 +170,8 @@ flat. Nothing was wrong with the authentication. The v4 session beside
 it, same key and same code path bar the checksum, never missed a packet.
 
 The payload contribution to the IPv6 UDP checksum was being assembled
-byte by byte into big-endian words, while every other term in the fold —
-addresses, pseudo-header, UDP header — is read straight out of memory. A
+byte by byte into big-endian words, while every other term in the fold (
+addresses, pseudo-header, UDP header) is read straight out of memory. A
 ones-complement sum is only byte-order agnostic when every term is
 accumulated the same way, so mixing conventions byte-swapped this one.
 Invisible on IPv4, which sends no UDP checksum at all; fatal on IPv6,
@@ -208,8 +208,8 @@ transmit sequence randomly, and if the new seed landed below the
 watermark the session rejected every packet it would ever send. Measured
 before the fix: restarting the peer left two of eight authenticated
 sessions down for good while all fifty-six unauthenticated ones came
-back. Adding the upper bound alone made it *worse* — seven of eight,
-every time — because then no restart could land inside the window at all.
+back. Adding the upper bound alone made it *worse*: seven of eight,
+every time, because then no restart could land inside the window at all.
 
 The resync belongs in the sweep, which took two wrong attempts to see.
 The program validates authentication whether or not it is answering for
@@ -220,8 +220,8 @@ The sweep already measures the silence, so that is where the rule goes.
 
 The watermark advances on every accepted packet rather than every fifth.
 The RFC only states the update for the first packet, which cannot be the
-whole rule — a watermark that never moves puts everything past
-`3 * Detect Mult` outside its own window — and a lagging one makes the
+whole rule: a watermark that never moves puts everything past
+`3 * Detect Mult` outside its own window, and a lagging one makes the
 window looser than the spec intends.
 
 One further correction: the window is sized from the Detect Mult carried
@@ -244,7 +244,7 @@ under refuses exactly the packets that overlap exists to keep.
 
 Nothing was going to arrive to prompt a change, either. bfdd re-reads
 the lifetimes on every packet it sends or receives, so its own path
-rolls over without being told — but an offloaded session is not on that
+rolls over without being told, but an offloaded session is not on that
 path, and there is no expiry hook in the key chain to fire instead.
 
 So the data plane takes the whole chain, with the period in which each
@@ -257,7 +257,7 @@ against the key being transmitted with.
 One verifier note. The key the program is going to use is copied into
 scratch before it is hashed. Read straight out of the map array the
 pointer carries a variable offset, and the verifier then walks the whole
-SHA1 compression again for every state it could be in — a million
+SHA1 compression again for every state it could be in: a million
 instructions rather than a few thousand.
 
 Measured on the mesh: `keyroll.pcap.gz` is a meticulous keyed-SHA1
@@ -279,7 +279,7 @@ Demand mode is where that window most needs to age. The peer can restart
 inside a silence no detection timer will ever end, and it comes back
 with a fresh random sequence. With the window still holding the sequence
 from before the restart, every packet the peer sends lands outside it
-and is dropped in the driver — so userspace never sees the peer at all,
+and is dropped in the driver, so userspace never sees the peer at all,
 and the session reports Up against something that is gone. Nothing
 recovers from that on its own.
 
@@ -361,7 +361,7 @@ engine reaching Up.
 Both events: 64 of 64 up at both ends before and after, exactly one down
 event per watched session in event A, `auth-bad` 0, `rejected` 0, and
 the peer's `RX fail packet` 0 throughout. Authentication does not appear
-in the recovery times at all — the two fastest and the two slowest cells
+in the recovery times at all: the two fastest and the two slowest cells
 in each column are split across authenticated and unauthenticated
 sessions.
 
@@ -381,7 +381,7 @@ mirror-image reason. The peer's detection was held, so it never went
 Down; the moment the returning engine says `Down`, the peer answers. The
 async cases take 125 to 566 ms because they wait on the peer's slow-timer
 grid. The engine-demands session is slowest at 566 ms because the peer
-had stopped transmitting but its detection was *not* held — it detected
+had stopped transmitting but its detection was *not* held: it detected
 the engine's death at 4.5 seconds and then had to be found again.
 
 The `auth-mismatch` counter reads 279 before event A and 279 after,
@@ -414,7 +414,7 @@ predicate now decides.
 
 **The session message grew and the parser required the whole struct.**
 An ADD from a control plane predating the extension was being dropped in
-silence — no session, no error, nothing on the wire. The header carries
+silence: no session, no error, nothing on the wire. The header carries
 the length and that is the contract: everything past
 `BFDDP_SESSION_MSG_MIN` is optional and absent-means-unset. Tested at
 exactly the pre-extension length, so it fails again the moment anything
@@ -429,7 +429,7 @@ shared header.
 **The injection matrix had to be kept off authenticated sessions.**
 Every frame it builds is unauthenticated, which is exactly what an
 authenticated session must discard. Its session picker already skipped
-sessions the fast path was not answering for — but an authenticated one
+sessions the fast path was not answering for, but an authenticated one
 *does* answer, so it became eligible. Only on some runs, because which
 session the map hands back first is stable within an engine and
 reshuffles when it restarts, so it would have surfaced as the suite
@@ -438,8 +438,8 @@ failing after an unrelated restart.
 **A demanding session cannot notice its key changed.** Changing the key
 on one end of the live mesh took down seven of eight authenticated
 sessions on detect timeout, exactly as intended, with `auth-bad`
-climbing and none of the other fifty-six touched. The eighth — demanding
-at both ends — stayed Up throughout. Neither side transmits, so neither
+climbing and none of the other fifty-six touched. The eighth, demanding
+at both ends, stayed Up throughout. Neither side transmits, so neither
 receives anything to reject, and detection is held on both.
 Authentication protects the packets a session sends; it cannot protect a
 session that has agreed to stop sending. Everything recovered on its own

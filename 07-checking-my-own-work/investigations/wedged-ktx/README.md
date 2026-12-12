@@ -45,8 +45,8 @@ that a neighbour has stopped forwarding; this engine will report health while
 its control plane is making no progress at all.
 
 **Not established.** That a real wedge can occur. SIGSTOP is a synthetic
-stand-in for a stuck loop. The one known mechanism that could wedge the loop —
-the unbounded `MSG_DONTWAIT` receive drains — was fixed by `88a1eef`.
+stand-in for a stuck loop. The one known mechanism that could wedge the loop (
+the unbounded `MSG_DONTWAIT` receive drains) was fixed by `88a1eef`.
 
 So this is a demonstrated *consequence* with no demonstrated *cause*. The
 distinction matters: "the engine reports health while its control plane is
@@ -56,7 +56,7 @@ different claims, and only the second is proven end to end.
 **What `88a1eef` did and did not do.** It bounded each receive drain per loop
 pass, 17 insertions in `main.c` only. That removed one *cause* of a wedged
 loop, not the class. The dead-man switch was dropped at the time on the
-reasoning that `bpf_link` (`13819dd`) handles process death — which it does,
+reasoning that `bpf_link` (`13819dd`) handles process death, which it does,
 correctly and provably: SIGKILL closes the link and the program leaves the
 interface. Process death is simply not this case. The earlier note that the
 dead-man was "unnecessary" was over-scoped, and this run is the evidence.
@@ -101,7 +101,7 @@ or caps CPU has any effect.
 The 16-worker run is the informative failure: the stress itself took 80
 seconds to finish a 20-second timeout. With `sched_rt_runtime_us` at 950000
 per 1000000 period, sixteen FIFO workers on four CPUs share 95% of the machine
-and each gets throttled — the RT throttle was slowing *stress-ng*, not the
+and each gets throttled: the RT throttle was slowing *stress-ng*, not the
 engine. Oversubscribing made the stressor worse, not the target quieter.
 
 The cgroup result is the conclusive one. The engine runs SCHED_OTHER priority
@@ -112,7 +112,7 @@ more than the quota.
 Getting the engine into its own cgroup at all required restarting it under
 `systemd-run --unit=bfd-engine --scope --slice=bfd`, and then
 `systemctl set-property --runtime bfd-engine.scope CPUQuota=5%` rather than
-writing `cpu.max` directly — the `cpu` controller was not in
+writing `cpu.max` directly: the `cpu` controller was not in
 `bfd.slice/cgroup.subtree_control`, so a direct write returned EACCES even as
 root. All of that effort measured the wrong resource.
 
@@ -123,7 +123,7 @@ deterministic rather than emergent.
 ## 5. Measurement pitfalls hit along the way
 
 **`loop_passes` cannot measure the window.** A stopped process cannot answer
-SIGUSR1, so any snapshot must be taken after CONT — by which point the resumed
+SIGUSR1, so any snapshot must be taken after CONT, by which point the resumed
 engine has drained its backlog. A 5-second stopped window measured `+677`
 passes this way. The number is real; it just describes the second *after* the
 window, not the window. The fix is to not measure the DUT across the window at
@@ -140,7 +140,7 @@ where a standalone stability test passed against unpatched code because a
 
 **Signal the pid, not the process group.** An early attempt suspended the
 backgrounded `sudo systemd-run` wrapper instead of the engine, and the run
-reported 39 of 59 sessions still transmitting — i.e. a healthy engine while
+reported 39 of 59 sessions still transmitting, i.e. a healthy engine while
 something else was frozen. Same shape as the wrapper trap already documented
 in `tests/lib/netns.py`. The `stat T` check exists because of this.
 
@@ -158,7 +158,7 @@ not stay there. Peer access is passwordless ssh to `w453y@10.66.0.2` with
 `sudo vtysh` there.
 
 Restore afterwards and confirm 59 up on the DUT and 57 on the peer before
-trusting any later result — RT experiments on this mesh have produced
+trusting any later result; RT experiments on this mesh have produced
 surprises before.
 
 ## 7. Status

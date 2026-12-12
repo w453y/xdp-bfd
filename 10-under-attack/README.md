@@ -1,9 +1,9 @@
 # Part 10: under attack
 
-Blog: [Building xdp-bfd, part 10](https://w453y.me/writing/xdp-bfd-10-under-attack/) (2026-10-03)
+Blog post: [part 10](https://w453y.me/writing/xdp-bfd-10-under-attack/), 2026-10-03
 On this branch:
-- VM floods on the 64-session mesh: [vm-floods/](vm-floods/), was `tools/measure/m9-flood.py` and `tools/matrix/m9-flood.md`. "M9" here is the flood benchmark's label, not milestone m9 (multihop).
-- Hardware floods, the hostile hour and the key-holder review: [m12-floods/](m12-floods/), split out of `milestones/12-bare-metal` with its `runs/`, `analysis/` and `tools/` layout kept (fixes on main PR #30 and #32, FRR #23495 and #23496)
+- VM floods on the 64-session mesh: [vm-floods/](vm-floods/) and `tools/matrix/m9-flood.md`. "M9" here is the flood benchmark's label, not milestone m9 (multihop).
+- Hardware floods, the hostile hour and the key-holder review: [m12-floods/](m12-floods/) (fixes on main PR #30 and #32, FRR #23495 and #23496)
 
 Writeup: no section. The blog's closing retrospective matches [writeup.md section 8](../writeup.md#8-coda-method): nearly every bug was found in a capture, almost none in a log.
 
@@ -15,7 +15,7 @@ What can an attacker on the link do to the engine, and can a flood aimed at one 
 
 Plain BFD is cleartext and replayable, so an on-link attacker without a key can always kill a session it targets. The goal is narrower: authenticated sessions cannot be forged, and a flood costs only the session it targets.
 
-## Finding
+## Result
 
 **VM floods** ([vm-floods/m9-flood.md](vm-floods/m9-flood.md)). Cost is measured in nanoseconds per frame on the attached program, since packets per second describe the injector (virtio tops out near 700k pps). Before the fix, valid BFD from an unknown pair at full rate took the mesh from 64 to 61 sessions. With XDP dropping anything not valid for a known session, all 64 stayed up. The blog adds the auth failure budget: after 8 bad digests within one detection time, packets are dropped without hashing until it passes.
 
@@ -50,12 +50,12 @@ The engine held its deadline reservation, took no major fault and the dead-man g
 
 **A neighbour that holds the key.** Valid digests skip the failure budget, and each costs a full HMAC: 2632 ns a frame against 68 on the drop path. PR #32 budgets verifies before the digest at twice the rate the peer may send, refunding a failed verify so a forger without the key cannot spend the real peer's share: 267 ns a frame. On real traffic, 2.76M authenticated packets in five minutes never hit the limit; 68 of 68 authenticated sessions stayed Up.
 
-## Where the series, the branch and main disagree
+## Corrections
 
-1. **HMAC.** The blog says keyed SHA1 is implemented as HMAC, matching bfdd. `main` PR #38 (2026-10-31) added RFC 5880 s6.7.4 SHA1 beside it. See part 6.
-2. **FRR status.** The blog counts 11 merged FRR fixes and six open as of 2026-10-03. Not re-checked for this file.
-3. **The 1024-session floods** and the VM-mesh numbers for the auth budget (half a million bad packets hashed 248 times) are in the blog and on `main`, not on this branch.
-4. **M9.** `m9-flood.md` sat in `tools/matrix/` but is not a support-matrix arm, and that folder's README does not mention it. It now sits in `vm-floods/` with the script it describes.
+1. HMAC: the blog says keyed SHA1 is implemented as HMAC, matching bfdd. `main` PR #38 (2026-10-31) added RFC 5880 s6.7.4 SHA1 beside it. See part 6.
+2. FRR status: the blog counts 11 merged FRR fixes and six open as of 2026-10-03. Not re-checked for this file.
+3. The 1024-session floods and the VM-mesh numbers for the auth budget (half a million bad packets hashed 248 times) are in the blog and on `main`, not on this branch.
+4. M9: `m9-flood.md` sat in `tools/matrix/` but is not a support-matrix arm, and that folder's README does not mention it. It now sits in `vm-floods/` with the script it describes.
 
 ## Scripts that do not run as committed
 
@@ -64,8 +64,6 @@ The engine held its deadline reservation, took no major fault and the dead-man g
 - [hsoak.sh](m12-floods/tools/hsoak.sh) writes to `tools/runs/`; [iso.sh](m12-floods/tools/iso.sh), [iso2.sh](m12-floods/tools/iso2.sh) and `hsoak.sh` read `/tmp/fA.cfg` to `/tmp/fE.cfg`, which nothing on the branch writes (`flood_hw.py` writes `/tmp/f.cfg`).
 
 ## Evidence
-
-Folder READMEs: [09-real-hardware/m12-bare-metal/README.md](../09-real-hardware/m12-bare-metal/README.md) (sections "Later the same day", "Under attack", "A neighbour that holds the key"), [tools/measure/README.md](../tools/measure/README.md) The m12 README names these files by their paths inside `milestones/12-bare-metal`; [m12-floods/](m12-floods/) keeps that layout (`runs/`, `analysis/`, `tools/`).
 
 25 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 

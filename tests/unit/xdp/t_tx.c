@@ -475,6 +475,119 @@ static void case_bounce_envelope_is_ours(void)
 	map_reset();
 }
 
+/* Before Up the program does not answer, and userspace learns the peer's
+ * state only from packets passed up, so pacing must not drop them.
+ */
+static void case_bringup_not_paced(void)
+{
+	struct session_key k = key_v4("10.0.0.2", "10.0.0.1");
+	struct bfd_ctrl_pkt p = ctrl_up();
+	unsigned long long r0 = stat_get(BFD_STAT_TOO_FAST);
+	struct tx_cfg cfg = { 0 };
+	struct session_state st = { 0 };
+	struct frame f;
+	int v, bad = 0;
+
+	map_reset();
+	cfg.enable = 0;
+	cfg.my_disc = 0x22222222;
+	cfg.min_tx_us = 300000;
+	cfg.min_rx_us = 300000;
+	cfg.state = ST_DOWN;
+	cfg.mult = 3;
+	cfg.min_ttl = 255;
+	st.remote_state = ST_DOWN;
+	cfg_put(cfg_fd, &k, &cfg);
+	bpf_map_update_elem(sess_fd, &k, &st, BPF_ANY);
+
+	p.flags = ST_DOWN << 6;
+	p.your_disc = 0;
+	build_v4(&f, 255, BFD_PORT_1HOP, &p, 0);
+	v = run_frame(&f, NULL, NULL);
+	if (v != XDP_PASS) {
+		printf("     Down: %s, want XDP_PASS\n", verdict_str(v));
+		bad = 1;
+	}
+	p.flags = ST_INIT << 6;
+	p.your_disc = htonl(0x22222222);
+	build_v4(&f, 255, BFD_PORT_1HOP, &p, 0);
+	v = run_frame(&f, NULL, NULL);
+	if (v != XDP_PASS) {
+		printf("     Init right after: %s, want XDP_PASS\n", verdict_str(v));
+		bad = 1;
+	}
+	if (stat_get(BFD_STAT_TOO_FAST) != r0) {
+		printf("     too-fast moved\n");
+		bad = 1;
+	}
+	map_reset();
+	if (bad) {
+		printf("FAIL %-40s\n", "bringup-not-paced");
+		fails++;
+	} else {
+		printf("ok   %-40s passed up\n", "bringup-not-paced");
+	}
+}
+
+/* A new state is exempt from pacing only within the Poll/Final budget, so
+ * a forger flipping Down and AdminDown cannot pass every packet up.
+ */
+static void case_state_flips_budgeted(void)
+{
+	struct session_key k = key_v4("10.0.0.2", "10.0.0.1");
+	struct bfd_ctrl_pkt p = ctrl_up();
+	unsigned long long r0 = 0;
+	struct frame f;
+	int i, tries, passed = 0, bad = 0;
+
+	/* Within one 100 ms budget window, or the count means nothing. */
+	for (tries = 0; tries < 5; tries++) {
+		struct tx_cfg cfg = { 0 };
+		struct session_state st = { 0 };
+		struct timespec t0, t1;
+
+		map_reset();
+		cfg.my_disc = 0x22222222;
+		cfg.min_tx_us = 300000;
+		cfg.min_rx_us = 300000;
+		cfg.state = ST_DOWN;
+		cfg.mult = 3;
+		cfg.min_ttl = 255;
+		cfg_put(cfg_fd, &k, &cfg);
+		bpf_map_update_elem(sess_fd, &k, &st, BPF_ANY);
+
+		r0 = stat_get(BFD_STAT_TOO_FAST);
+		passed = 0;
+		p.your_disc = 0;
+		clock_gettime(CLOCK_MONOTONIC, &t0);
+		for (i = 0; i < 64; i++) {
+			p.flags = (i & 1 ? ST_ADMINDOWN : ST_DOWN) << 6;
+			build_v4(&f, 255, BFD_PORT_1HOP, &p, 0);
+			passed += run_frame(&f, NULL, NULL) == XDP_PASS;
+		}
+		clock_gettime(CLOCK_MONOTONIC, &t1);
+		if ((t1.tv_sec - t0.tv_sec) * 1000000000ll + (t1.tv_nsec - t0.tv_nsec) < 50000000ll)
+			break;
+	}
+	if (tries == 5) {
+		printf("     no run fit in one budget window\n");
+		bad = 1;
+	} else if (passed > 40) {
+		printf("     %d of 64 flips passed up\n", passed);
+		bad = 1;
+	} else if (stat_get(BFD_STAT_TOO_FAST) == r0) {
+		printf("     too-fast did not move\n");
+		bad = 1;
+	}
+	map_reset();
+	if (bad) {
+		printf("FAIL %-40s\n", "state-flips-budgeted");
+		fails++;
+	} else {
+		printf("ok   %-40s %d of 64 passed up\n", "state-flips-budgeted", passed);
+	}
+}
+
 /* RFC 5880 s6.8.7: the peer sends no faster than our Required Min RX (10ms
  * here), so the program answers at most once per 5ms; the packet still counts.
  */

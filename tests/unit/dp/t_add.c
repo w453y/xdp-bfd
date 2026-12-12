@@ -32,6 +32,159 @@ static void case_fresh(void)
 	report("add-fresh-v4", bad, "wire_disc = lid");
 }
 
+/* bfdd keys by interface and VRF too; a second live session on the same
+ * addresses is refused, not swapped in for the first.
+ */
+static void case_same_pair_refused(void)
+{
+	unsigned char buf[256];
+	size_t n;
+	int bad = 0;
+
+	sessions_clear();
+	n = build_add(buf, 0x4011, "10.0.0.1", "10.0.0.41");
+	feed(buf, n);
+	n = build_add(buf, 0x4012, "10.0.0.1", "10.0.0.41");
+	feed(buf, n);
+	dp_read();
+
+	if (!sess_by_lid(0x4011)) {
+		printf("     the first session is gone\n");
+		bad = 1;
+	}
+	if (sess_by_lid(0x4012)) {
+		printf("     the second session was added\n");
+		bad = 1;
+	}
+	if (used_sessions() != 1) {
+		printf("     %d sessions, want 1\n", used_sessions());
+		bad = 1;
+	}
+	report("add-same-pair-refused", bad, "first kept");
+}
+
+/* Nor may an update move a session onto another one's addresses. */
+static void case_update_onto_other_refused(void)
+{
+	unsigned char buf[256];
+	struct session *a;
+	uint32_t peer = 0;
+	size_t n;
+	int bad = 0;
+
+	sessions_clear();
+	n = build_add(buf, 0x4013, "10.0.0.1", "10.0.0.43");
+	feed(buf, n);
+	n = build_add(buf, 0x4014, "10.0.0.1", "10.0.0.44");
+	feed(buf, n);
+	n = build_add(buf, 0x4013, "10.0.0.1", "10.0.0.44");
+	feed(buf, n);
+	dp_read();
+
+	a = sess_by_lid(0x4013);
+	if (a)
+		memcpy(&peer, &a->peer.b[12], 4);
+	if (!a || peer != inet_addr("10.0.0.43")) {
+		printf("     the first session moved\n");
+		bad = 1;
+	}
+	if (!sess_by_lid(0x4014)) {
+		printf("     the second session is gone\n");
+		bad = 1;
+	}
+	report("update-onto-other-refused", bad, "stays put");
+}
+
+/* Onto an orphan's addresses it moves, and the orphan goes first, so its
+ * teardown cannot clear the keys the moved session now uses.
+ */
+static void case_update_onto_orphan(void)
+{
+	unsigned char buf[256];
+	struct session *a, *b;
+	uint32_t peer = 0;
+	size_t n;
+	int bad = 0;
+
+	sessions_clear();
+	n = build_add(buf, 0x4015, "10.0.0.1", "10.0.0.45");
+	feed(buf, n);
+	n = build_add(buf, 0x4016, "10.0.0.1", "10.0.0.46");
+	feed(buf, n);
+	dp_read();
+	b = sess_by_lid(0x4016);
+	if (b)
+		b->orphaned = 1;
+	n = build_add(buf, 0x4015, "10.0.0.1", "10.0.0.46");
+	feed(buf, n);
+	dp_read();
+
+	a = sess_by_lid(0x4015);
+	if (a)
+		memcpy(&peer, &a->peer.b[12], 4);
+	if (!a || peer != inet_addr("10.0.0.46")) {
+		printf("     the session did not move\n");
+		bad = 1;
+	}
+	if (sess_by_lid(0x4016)) {
+		printf("     the orphan is still there\n");
+		bad = 1;
+	}
+	if (used_sessions() != 1) {
+		printf("     %d sessions, want 1\n", used_sessions());
+		bad = 1;
+	}
+	report("update-onto-orphan", bad, "orphan retired");
+}
+
+/* RFC 5880 s6.8.1: a zero Detect Mult or Desired Min TX is refused. */
+static void case_add_zero_refused(const char *name, uint8_t mult, uint32_t min_tx)
+{
+	unsigned char buf[256];
+	size_t n = build_add(buf, 0x4021, "10.0.0.1", "10.0.0.51");
+	struct bfddp_session_msg *s = (void *)(buf + sizeof(struct bfddp_message_header));
+	int bad = 0;
+
+	s->detect_mult = mult;
+	s->min_tx = htonl(min_tx);
+	sessions_clear();
+	feed(buf, n);
+	dp_read();
+	if (sess_by_lid(0x4021)) {
+		printf("     the session was added\n");
+		bad = 1;
+	}
+	report(name, bad, "refused");
+}
+
+/* Version 1 is the only one we read; another is skipped, the next one read. */
+static void case_unknown_version(void)
+{
+	unsigned char buf[512];
+	size_t n = build_add(buf, 0x4031, "10.0.0.1", "10.0.0.61");
+	size_t m;
+	int bad = 0;
+
+	((struct bfddp_message_header *)buf)->version = 2;
+	m = build_add(buf + n, 0x4032, "10.0.0.1", "10.0.0.62");
+	sessions_clear();
+	feed(buf, n + m);
+	dp_read();
+	if (sess_by_lid(0x4031)) {
+		printf("     the version 2 message was read\n");
+		bad = 1;
+	}
+	if (!sess_by_lid(0x4032)) {
+		printf("     the message after it was lost\n");
+		bad = 1;
+	}
+	if (!conn_alive()) {
+		printf("     the connection was dropped\n");
+		bad = 1;
+	}
+	report("unknown-version-skipped", bad, "next one read");
+}
+
 /* The v6 branch of sm_addrs: a straight 16-byte copy, no v4-mapping. */
 static void case_fresh_v6(void)
 {

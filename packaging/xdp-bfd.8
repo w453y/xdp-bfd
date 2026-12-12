@@ -28,14 +28,19 @@ on its own. The XDP object is ABI-checked against the engine when it loads,
 and the binary carries the object's install path, so it finds
 .I /usr/lib/xdp-bfd/bfd_xdp.o
 with no argument.
+.PP
+Echo is a measurement only: losing it never takes a session down, and
+diagnostic 2 (Echo Function Failed) is never sent.
 .SH OPTIONS
 .TP
 .BI --dplane " port|sock-path"
 Attach to FRR bfdd on the given data-plane port or Unix socket path.
 .TP
 .BI --dp-peer " user|uid"
-The account bfdd runs as. With a Unix socket it owns the socket and, with
-root, is the only account allowed to connect. Ignored for a TCP port.
+The account bfdd runs as. A TCP port admits root, the engine's own account
+and this one, or frr without the option. A Unix socket is owned by this one
+and admits root and it, or without the option root and the engine's own
+account.
 .TP
 .BI --dp-hold " sec"
 Hold sessions this many seconds after bfdd disconnects (0-86400).

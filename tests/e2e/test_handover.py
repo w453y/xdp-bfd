@@ -19,6 +19,7 @@ from conftest import (
     frr_rm,
     frr_start,
     frr_ns,
+    frr_peer,
     frr_vtysh,
     frr_conf_dir,
 )
@@ -37,9 +38,9 @@ def _start(pa, root, n, pin=True):
     sh("sudo rm -f %s" % (RC % n))
     sh(
         "sudo nsenter -t %d -n sh -c '%s/bfd_tx --dplane 50700 --dp-hold 30%s"
-        " --kernel-tx eth-a --xdp-mode generic --bpf-obj %s/bfd_xdp.o"
+        " --kernel-tx eth-a --xdp-mode generic --bpf-obj %s/bfd_xdp.o%s"
         " >>%s 2>&1; echo $? >%s' >/dev/null 2>&1 &"
-        % (pa, root, " --pin %s" % PIN if pin else "", root, LOG, RC % n),
+        % (pa, root, " --pin %s" % PIN if pin else "", root, frr_peer(pa), LOG, RC % n),
         capture=False,
     )
     time.sleep(1.0)

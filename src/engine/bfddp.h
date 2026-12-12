@@ -57,8 +57,10 @@ enum bfd_remote_flags {
 	RBIT_MP = (1 << 2),
 };
 
+#define BFDDP_VERSION 1
+
 struct bfddp_message_header {
-	uint8_t version; /* 1 */
+	uint8_t version; /* BFDDP_VERSION */
 	uint8_t zero;
 	uint16_t type;
 	uint16_t id;	 /* 0 = async */

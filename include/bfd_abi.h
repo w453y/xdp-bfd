@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-2.0
+/* bfd_abi.h - every member of the structs both planes share, for the layout checks. */
+#ifndef BFD_ABI_H
+#define BFD_ABI_H
+
+#define BFD_ABI_MEMBERS(X)                                                                        \
+	X(bfd_ctrl_pkt, vers_diag)                                                                \
+	X(bfd_ctrl_pkt, flags)                                                                    \
+	X(bfd_ctrl_pkt, detect_mult)                                                              \
+	X(bfd_ctrl_pkt, len)                                                                      \
+	X(bfd_ctrl_pkt, my_disc)                                                                  \
+	X(bfd_ctrl_pkt, your_disc)                                                                \
+	X(bfd_ctrl_pkt, min_tx)                                                                   \
+	X(bfd_ctrl_pkt, min_rx)                                                                   \
+	X(bfd_ctrl_pkt, min_echo_rx)                                                              \
+	X(session_key, peer)                                                                      \
+	X(session_key, local)                                                                     \
+	X(session_state, last_seen_ns)                                                            \
+	X(session_state, rx_pkts)                                                                 \
+	X(session_state, tx_pkts)                                                                 \
+	X(session_state, remote_disc)                                                             \
+	X(session_state, local_disc)                                                              \
+	X(session_state, min_tx_us)                                                               \
+	X(session_state, min_rx_us)                                                               \
+	X(session_state, detect_iv_us)                                                            \
+	X(session_state, remote_state)                                                            \
+	X(session_state, remote_diag)                                                             \
+	X(session_state, detect_mult)                                                             \
+	X(session_state, remote_flags)                                                            \
+	X(session_state, alive)                                                                   \
+	X(session_state, final_seq)                                                               \
+	X(session_state, peer_mac)                                                                \
+	X(session_state, mac_valid)                                                               \
+	X(session_state, pad1)                                                                    \
+	X(session_state, echo_rx_pkts)                                                            \
+	X(session_state, echo_last_seen_ns)                                                       \
+	X(session_state, echo_last_nonce)                                                         \
+	X(session_state, pad2)                                                                    \
+	X(session_state, echo_alive)                                                              \
+	X(session_state, pad3)                                                                    \
+	X(session_state, remote_min_echo_us)                                                      \
+	X(session_state, auth_rx_seq)                                                             \
+	X(session_state, auth_rx_seen)                                                            \
+	X(session_state, auth_fail_n)                                                             \
+	X(session_state, chg_pending)                                                             \
+	X(session_state, auth_fail_ts)                                                            \
+	X(session_state, chg_emit_ns)                                                             \
+	X(session_state, last_act_ns)                                                             \
+	X(session_state, pf_win_ns)                                                               \
+	X(session_state, pf_n)                                                                    \
+	X(session_state, pad4)                                                                    \
+	X(session_state, verify_tb)                                                               \
+	X(bfd_event, ts_ns)                                                                       \
+	X(bfd_event, last_seen_ns)                                                                \
+	X(bfd_event, key)                                                                         \
+	X(bfd_event, remote_disc)                                                                 \
+	X(bfd_event, event)                                                                       \
+	X(xdp_auth_key, type)                                                                     \
+	X(xdp_auth_key, key_id)                                                                   \
+	X(xdp_auth_key, keylen)                                                                   \
+	X(xdp_auth_key, flags)                                                                    \
+	X(xdp_auth_key, kpad)                                                                     \
+	X(tx_cfg, lock)                                                                           \
+	X(tx_cfg, key)                                                                            \
+	X(tx_cfg, enable)                                                                         \
+	X(tx_cfg, my_disc)                                                                        \
+	X(tx_cfg, your_disc)                                                                      \
+	X(tx_cfg, min_tx_us)                                                                      \
+	X(tx_cfg, min_rx_us)                                                                      \
+	X(tx_cfg, src_port)                                                                       \
+	X(tx_cfg, state)                                                                          \
+	X(tx_cfg, diag)                                                                           \
+	X(tx_cfg, mult)                                                                           \
+	X(tx_cfg, poll)                                                                           \
+	X(tx_cfg, demand)                                                                         \
+	X(tx_cfg, demand_hold)                                                                    \
+	X(tx_cfg, mhop)                                                                           \
+	X(tx_cfg, slot)                                                                           \
+	X(tx_cfg, poll_seq)                                                                       \
+	X(tx_cfg, echo_iv_us)                                                                     \
+	X(tx_cfg, min_echo_rx_us)                                                                 \
+	X(tx_cfg, min_ttl)                                                                        \
+	X(tx_cfg, auth_type)                                                                      \
+	X(tx_cfg, auth_keyid)                                                                     \
+	X(tx_cfg, auth_keylen)                                                                    \
+	X(tx_cfg, auth_present)                                                                   \
+	X(tx_cfg, auth_kpad)                                                                      \
+	X(tx_cfg, auth_nkeys)                                                                     \
+	X(tx_cfg, auth_flags)                                                                     \
+	X(tx_cfg, auth_nkeys_pad)                                                                 \
+	X(tx_cfg, auth_accept)
+
+#endif

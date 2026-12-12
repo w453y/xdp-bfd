@@ -22,6 +22,7 @@ from conftest import (
     frr_rm,
     frr_start,
     frr_ns,
+    frr_peer,
     frr_vtysh,
     frr_conf_dir,
 )
@@ -63,9 +64,9 @@ def _log(side):
 def _start(pid, root, side, dev):
     sh(
         "sudo nsenter -t %d -n sh -c '%s/bfd_tx --dplane 50700 --dp-hold 30"
-        " --pin %s --kernel-tx %s --xdp-mode generic --bpf-obj %s/bfd_xdp.o"
+        " --pin %s --kernel-tx %s --xdp-mode generic --bpf-obj %s/bfd_xdp.o%s"
         " --stats-dump %s >>%s 2>&1' >/dev/null 2>&1 &"
-        % (pid, root, _pin(side), dev, root, _stats(side), _log(side)),
+        % (pid, root, _pin(side), dev, root, frr_peer(pid), _stats(side), _log(side)),
         capture=False,
     )
     time.sleep(1.0)

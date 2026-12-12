@@ -272,7 +272,7 @@ static int port_taken(uint32_t a, int p)
 static int bind_check(uint32_t a, const struct bfd_addr *lo, int start, const char *what)
 {
 	int fd = socket(AF_INET, SOCK_DGRAM, 0);
-	int p = tx_bind(fd, AF_INET, lo, (uint16_t)start), bad = 0;
+	int p = tx_bind(fd, AF_INET, lo, 0, (uint16_t)start), bad = 0;
 
 	if (p < 49152 || p >= SRC_PORT || p == start) {
 		printf("     %s: got %d, want one below %d and in range\n", what, p, SRC_PORT);

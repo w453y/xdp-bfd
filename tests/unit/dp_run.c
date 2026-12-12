@@ -57,6 +57,12 @@ int main(void)
 
 	case_fresh();
 	case_fresh_v6();
+	case_same_pair_refused();
+	case_update_onto_other_refused();
+	case_update_onto_orphan();
+	case_add_zero_refused("add-zero-mult-refused", 0, 10000);
+	case_add_zero_refused("add-zero-tx-refused", 3, 0);
+	case_unknown_version();
 	case_update_keeps_disc();
 	case_add_without_auth();
 	case_add_without_interface();

@@ -3,6 +3,7 @@
 
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -66,6 +67,38 @@ def rig(request):
     yield
     if not request.config.getoption("--keep-ns"):
         teardown()
+
+
+@pytest.fixture
+def bfddp_client():
+    """tests/lib/bfddp.py where any account can run it, in a fresh directory
+    so no other account can put something else there first.
+    """
+    d = tempfile.mkdtemp(prefix="bfd_rig_")
+    os.chmod(d, 0o755)
+    client = os.path.join(d, "bfddp.py")
+    shutil.copy(os.path.join(TESTS, "lib", "bfddp.py"), client)
+    os.chmod(client, 0o755)
+    yield client
+    shutil.rmtree(d)
+
+
+def start_dplane_engine(binary, listen, extra="", ns=NS_A):
+    """An engine waiting for bfdd on listen, logging to engine_log(ns)."""
+    log = engine_log(ns)
+    sh("sudo rm -f %s" % log)
+    sh(
+        "sudo ip netns exec %s nohup %s --dplane %s %s >>%s 2>&1 &"
+        % (ns, binary, listen, extra, log),
+        capture=False,
+    )
+    for _ in range(50):
+        time.sleep(0.2)
+        if ns_pids(ns) and "listening" in sh("sudo cat %s" % log, check=False):
+            return
+    raise AssertionError(
+        "engine did not listen\n%s" % sh("sudo cat %s" % log, check=False)
+    )
 
 
 def engine_tails():
@@ -153,6 +186,16 @@ def frr_start(name, confdir, image=None):
         "container %s did not start: %s"
         % (name, sh("sudo %s logs %s" % (RUNTIME, name), check=False))
     )
+
+
+def frr_peer(pid):
+    """--dp-peer for bfdd's account in the container: the host may have no frr."""
+    with open("/proc/%d/root/etc/passwd" % pid) as f:
+        for line in f:
+            fields = line.split(":")
+            if fields[0] == "frr":
+                return " --dp-peer %s" % fields[2]
+    return ""
 
 
 def frr_ns(pid, cmd):

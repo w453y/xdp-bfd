@@ -155,6 +155,8 @@ int main(void)
 	case_bounce_v4();
 	case_bounce_v4_frame();
 	case_reply_pacing();
+	case_bringup_not_paced();
+	case_state_flips_budgeted();
 	case_answer_spacing();
 	case_pass_pacing();
 	case_poll_budget();

@@ -25,7 +25,7 @@ re-review's priority list, described there as one mechanism with three
 payoffs. Before writing it, the storm it was meant to bound was
 re-measured. It did not reproduce: 850 packets with the gate off against
 the 690223 recorded in
-[`symmetric-ktx`](../../investigations/symmetric-ktx/). Sessions flapped
+[`symmetric-ktx`](../investigations/symmetric-ktx/). Sessions flapped
 348 to 494 times per run either way, which is pre-existing and unrelated.
 The gate, built to see, fired 22 times against a conforming bfdd, which
 falsifies the claim in its own design that it would be invisible to
@@ -45,7 +45,7 @@ control plane that is alive but making no progress presents Up sessions
 to the whole network indefinitely. That is the exact lie BFD exists to
 prevent, arriving by way of the optimisation.
 
-[`investigations/wedged-ktx`](../../investigations/wedged-ktx/) measured
+[`investigations/wedged-ktx`](../investigations/wedged-ktx/) measured
 this in August and it still holds. With the engine held in `T` state for
 fifteen seconds, 55 of 64 sessions stayed Up with the peer receiving at
 full rate, 455 control packets over a 20 second window on a 50ms
@@ -129,7 +129,7 @@ While a system is demanding, `demand_detect_held` stops its detection
 timer: it told the peer to go quiet, so silence is what it asked for and
 cannot be read as a fault. Nothing else then ever takes the session down.
 
-[m10 section 11](../10-auth/) recorded the consequence from the other
+[m10 section 11](../../06-demand-auth-restart/m10-auth/) recorded the consequence from the other
 side: changing an authentication key on one end of the mesh took down
 every authenticated session **except** the one demanding at both ends,
 which stayed Up against a key it could no longer have verified.

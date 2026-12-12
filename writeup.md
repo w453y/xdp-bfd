@@ -52,7 +52,7 @@ At this point the question had sharpened from "userspace vs kernel" to "which tr
 | SO_TXTIME + etf qdisc, pipelined 5 deep | 48 | 10.0 | 10.1 | 994ms |
 | XDP RX-clocked (section 5) | 0 | 8.75 | 11.0 | 12.5ms |
 
-![Gap survival function by backend](benchmarks/charts/gap-survival.png)
+![Gap survival function by backend](03-results-frr-hardening/benchmarks/charts/gap-survival.png)
 
 The chrt row is the classic mitigation and it works completely, with an asterisk. Running the daemon at RT priority 90 above the prio-50 hogs means you won the priority war. On a real router you can't assume you'll win it: forwarding work, softirq processing, and other components are fighting for the same priorities, and a priority arms-race between your failure detector and your data plane is not a design, it's a standoff.
 

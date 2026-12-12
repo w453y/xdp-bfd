@@ -448,7 +448,7 @@ when the key was put back.
 This was recorded here as a limitation and is now fixed. A demanding
 session verifies its own path on a timer, which forces the exchange that
 a changed key then fails: see [m11 section
-3](../11-review-hardening/). The measurement above is what motivated it.
+3](../../07-checking-my-own-work/m11-review-hardening/). The measurement above is what motivated it.
 
 ## 12. Not covered
 

@@ -163,7 +163,7 @@ surprises before.
 
 ## 7. Status
 
-**Closed by [m11](../../milestones/11-review-hardening/)** (2026-09-14).
+**Closed by [m11](../../m11-review-hardening/)** (2026-09-14).
 
 This section previously read: *"Open. Demonstrated, not fixed, and
 deliberately so: the fix is a threshold nobody has chosen yet, and

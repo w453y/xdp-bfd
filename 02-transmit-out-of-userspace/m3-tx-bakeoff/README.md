@@ -7,7 +7,7 @@ test.
 
 The result and the analysis are in [writeup.md](../../writeup.md) section
 4. The charts drawn from these captures are in
-[benchmarks/charts/](../../benchmarks/charts/).
+[benchmarks/charts/](../../03-results-frr-hardening/benchmarks/charts/).
 
 | file | backend |
 |---|---|

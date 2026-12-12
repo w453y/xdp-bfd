@@ -24,17 +24,14 @@ handed at L2 to the neighbor; the neighbor's forwarding plane returns
 it, and the originator measures the round trip. The neighbor's BFD
 control plane never sees the packet. This tests the forwarding path to
 the neighbor and back without involving the neighbor's software, which
-is the entire point of echo and the reason it belongs in a dataplane
-rather than a daemon.
+is why echo belongs in a dataplane rather than a daemon.
 
 BFD echo is not part of the bfddp dplane protocol. There is no echo
 message type in bfdd/bfddp_packet.h, and bfdd/dplane.c has no echo
 handling. bfdd sends and receives echo from its own sockets
 (bfd_packet.c), with no dependence on whether the session is
-distributed. So in distributed mode echo is orphaned: the control
-plane is offloaded to the dataplane while echo stays in the daemon,
-transmitting from a socket that has nothing to do with the offload
-engine. (Note: the bfddp ECHO_REQUEST/ECHO_REPLY message types are the
+distributed. So in distributed mode echo stays in the daemon,
+on a socket unrelated to the offload engine. (Note: the bfddp ECHO_REQUEST/ECHO_REPLY message types are the
 dplane control-channel keepalive between bfdd and the dataplane, an
 unrelated use of the word "echo".)
 
@@ -171,13 +168,13 @@ host back to bridge. The kernel-reflection baseline in section 4 is a
 full round trip measured at the originator. Both describe reflection
 cost, from different places, and should not be read as a head-to-head.
 
-The point of the test is what the host is not doing. With forwarding
+With forwarding
 disabled the stack discards a self-addressed echo as a martian, so
 none of these 433 packets would have been returned without the XDP
 reflector.
 
 
-## 4. Kernel-reflection baseline (the honest comparison basis)
+## 4. Kernel-reflection baseline
 
 Measured with the reflecting node (chaos) using kernel forwarding
 (ip_forward = 1), from the wire on the originator, during the standard
@@ -281,18 +278,16 @@ wire-to-wire on the bridge were 23 to 34 us. The roughly 30 us
 difference is our transmit stack, not path latency. These figures must
 not be compared against the section 4 kernel baseline of 31/43/102 us,
 which is a different vantage; doing so reads as a regression that does
-not exist. The engine-relative number is the correct one for detection,
-because it is what the engine actually experiences.
+not exist. The engine-relative number is the right one for detection, because
+it is what the engine sees.
 
 ### IPv6 origination, and an assumption that was never measured
 
 The originator above was v4 only, gated on the session family in
-echo_tx_maybe. The reason was never written into this document, which
-is just as well, because it was an inference rather than a finding:
-FRR sources its IPv6 echoes at the peer rather than at itself, from
-which it was assumed that a neighbour's forwarding plane does not
-loop a self-addressed v6 packet the way it loops a v4 one. Nobody
-checked.
+echo_tx_maybe. The reason was an inference, not a measurement: FRR
+sources its IPv6 echoes at the peer rather than at itself, so it was
+assumed that a neighbour would not loop a self-addressed v6 packet
+the way it loops a v4 one.
 
 It loops. Injected from bfd-chaos to bfd-peer's MAC, captured on the
 hypervisor bridge, with a v4 arm as a positive control so that a v6
@@ -330,7 +325,7 @@ A second family gate was hiding in stats.c, reporting echo.active as
 false for any v6 session. It was found only because the wire test
 needed that field as an oracle, which is the general hazard with a
 gate written during a v4-only phase: nothing fails, the reported
-state is simply wrong. active now means the negotiated interval is
+state is wrong. active now means the negotiated interval is
 non-zero rather than the family is v4. A grep for the pattern across
 src/ found no third.
 
@@ -393,31 +388,28 @@ of XDP and into TC, putting skb allocation into the hot path and
 rewriting the RX-clocked mechanism that is this engine's central
 result.
 
-That trade is not worth making. It spends the engine's main advantage
-on a secondary feature whose detection is advisory in any case, and
-control-plane liveness is already detected in the kernel and already
-survives userspace stalls.
+That trade spends the engine's main advantage on a feature whose
+detection is advisory anyway, while control-plane liveness is already
+detected in the kernel and survives userspace stalls. Declined.
 
-The division of labour is therefore deliberate. The reflector is the
-production capability: kernel-side, stall-immune, and able to return a
-neighbour's echoes with ip_forward = 0, which the host stack cannot do
-at all. The originator is a diagnostic, measuring round-trip time and
-verifying the forwarding path, and it is best-effort by construction.
-Advisory detection is permanent by design, not a placeholder.
+So the reflector is the production capability: kernel-side,
+stall-immune, and able to return a neighbour's echoes with
+ip_forward = 0, which the host stack cannot do. The originator is a
+diagnostic for round-trip time and the forwarding path, best-effort by
+construction. Advisory detection is permanent, not a placeholder.
 
-The measured transmit gap is the honest limit of the userspace path and
-is recorded here rather than hidden: idle inter-send gap is 13 ms
+The limit of the userspace path: idle inter-send gap is 13 ms
 against a 10 ms interval, already 30 per cent over budget with no load,
 and under the CPU ladder it reaches 2.6 seconds. Anyone reading echo
 RTT or echo liveness should treat both as best-effort under load.
 
-Two counters missed those stalls entirely, which is worth recording.
+Two counters missed those stalls entirely.
 The loss counter only increments when a previous echo is still
 outstanding as the next falls due, and during a total stall nothing
 ever falls due. The echo-alive figure is printed on transmit, and
 transmit is what stops. Instrumentation driven by the thing being
 measured cannot observe that thing failing; the windowed gap counter
-exists for exactly this reason.
+exists for that reason.
 
 If authoritative echo detection is ever required, the path is AF_XDP
 with a dedicated thread, or hardware offload. It is not TC.
@@ -451,7 +443,7 @@ faster; adding work to the receive path cannot improve tail latency,
 and those differences are the neighbour's pacing showing through the
 RX clock.
 
-Worth stating plainly: on the reference build, 64 sessions at a 10ms
+On the reference build, 64 sessions at a 10ms
 configured interval produce a 22-27 ms median gap with 14 to 16
 sessions past the 30 ms detect budget. That is the neighbour's
 transmit ceiling arriving through the RX clock, not an engine fault,

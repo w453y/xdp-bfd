@@ -127,7 +127,7 @@ rather than four hundred. `auth-bad` stayed at zero, so every digest the
 kernel computed was accepted by bfdd's OpenSSL and every digest bfdd
 produced was accepted by the kernel.
 
-## 4. Simple password, and what it actually cost
+## 4. Simple password, and what it cost
 
 Leaving simple password in userspace would have meant the weakest type
 was the one that lost the fast path. The obstacle was never the compare,
@@ -163,15 +163,15 @@ hundred.
 
 ## 5. The IPv6 checksum, which was not an authentication bug
 
-Worth recording because of how it presented. On IPv6 the session came
+On IPv6 the session came
 up in userspace, handed over to the fast path, went silent, timed out,
 and repeated: 58 flaps in 30 seconds with both authentication counters
 flat. Nothing was wrong with the authentication. The v4 session beside
 it, same key and same code path bar the checksum, never missed a packet.
 
 The payload contribution to the IPv6 UDP checksum was being assembled
-byte by byte into big-endian words, while every other term in the fold (
-addresses, pseudo-header, UDP header) is read straight out of memory. A
+byte by byte into big-endian words, while every other term in the fold
+(addresses, pseudo-header, UDP header) is read straight out of memory. A
 ones-complement sum is only byte-order agnostic when every term is
 accumulated the same way, so mixing conventions byte-swapped this one.
 Invisible on IPv4, which sends no UDP checksum at all; fatal on IPv6,
@@ -371,7 +371,7 @@ In event A the async sessions look instant because they are not: the
 engine's own detect timeout had already fired at 5.7 to 6.1 seconds, so
 it was sitting there transmitting `Down` with `your_disc = 0` when the
 peer came back, and the peer went straight to Init. The symmetric-demand
-session at 951 ms is the honest one. Nothing detected anything, so the
+session at 951 ms shows the real recovery. Nothing detected anything, so the
 engine was still reporting Up and transmitting nothing, and recovery was
 paced by the restarted peer's one-second slow timer rather than by any
 detection at all.
@@ -396,7 +396,7 @@ snapshots and `eventB-engine-t1.json`. `eventA.sh` and `eventB.sh` drive
 the whole thing; `timeline.sh` regenerates the timelines from either
 capture.
 
-## 11. Traps worth recording
+## 11. Traps
 
 **A keychain key defaults to no algorithm.** bfdd only selects a key
 whose algorithm is `cleartext` or `hmac-sha-1`. Configuring `key-string`

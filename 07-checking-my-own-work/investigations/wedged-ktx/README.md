@@ -45,8 +45,8 @@ that a neighbour has stopped forwarding; this engine will report health while
 its control plane is making no progress at all.
 
 **Not established.** That a real wedge can occur. SIGSTOP is a synthetic
-stand-in for a stuck loop. The one known mechanism that could wedge the loop (
-the unbounded `MSG_DONTWAIT` receive drains) was fixed by `88a1eef`.
+stand-in for a stuck loop. The one known mechanism that could wedge the loop
+(the unbounded `MSG_DONTWAIT` receive drains) was fixed by `88a1eef`.
 
 So this is a demonstrated *consequence* with no demonstrated *cause*. The
 distinction matters: "the engine reports health while its control plane is

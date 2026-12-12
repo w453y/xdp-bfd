@@ -331,7 +331,7 @@ m1's receive path, in three layers, found one at a time with 60 s cases
    lost at the NIC and 74 down events in a minute remained, nearly all on the
    10 ms x3 class: a box's own memory bandwidth is the floor here.
 
-H1 is void, and a trap worth knowing: the reply-latency work earlier left
+H1 is void: the reply-latency work earlier left
 m1's NIC timestamping every packet (`HWTSTAMP_FILTER_ALL`). igb then reads
 each timestamp from a register, `igb_rd32` took 84% of the RX CPU, and one
 queue managed 200k frames/s instead of 1.21M. Nothing logs it.
@@ -360,7 +360,7 @@ against the code on 2026-10-02 (wiki: Security model):
   traffic, 2.76M authenticated packets in five minutes moved
   `verify-limited` by zero, 68 of 68 authenticated sessions Up.
 
-## The lab, kept honest
+## Lab upkeep
 
 - An unattended upgrade on m2 (openssl, 2026-10-02 06:56) restarted
   systemd-networkd, which drops addresses it did not configure: the 1022 lab

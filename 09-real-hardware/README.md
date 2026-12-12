@@ -1,7 +1,7 @@
 # Part 9: running it on real hardware
 
 Blog: [Building xdp-bfd, part 9](https://w453y.me/writing/xdp-bfd-9-real-hardware/) (2026-09-30, updated 2026-10-01)
-Milestone: m12 bare metal, `milestones/12-bare-metal` (recorded on this branch as `b4f5deb`, 2026-09-30, and later commits to 2026-10-03; fixes on main PR #23 to #28)
+Milestone: m12 bare metal, [m12-bare-metal/](m12-bare-metal/), was `milestones/12-bare-metal` (recorded on this branch as `b4f5deb`, 2026-09-30, and later commits to 2026-10-03; fixes on main PR #23 to #28)
 Writeup: no section. writeup.md section 7 still lists bare metal as future work.
 
 This part covers m12's rig, ladder, three hardware-only bugs, the package, reply latency and the priority race. m12's flood and hostile-hour runs are in [part 10](../10-under-attack/).
@@ -37,116 +37,116 @@ The blog and m12 agree on these numbers.
 ## Where the series, the branch and main disagree
 
 1. **Part 8's hitless reload and upgrade.** The blog for part 8 says they work; this part shows they did not until #27.
-2. **writeup.md section 7** and benchmarks/README.md call the VM absolutes provisional until bare metal. This part is that run.
+2. **writeup.md section 7** and `03-results-frr-hardening/benchmarks/README.md` call the VM absolutes provisional until bare metal. This part is that run.
 3. **Evidence m12's README does not name:** in `tools/`, `hwts.py` and `soak.sh`. Run B10 has analysis but no `runs/` folder; B12 has `runs/` and no analysis, and its log says "no engine" where the text says "with a data plane". C1, R1 to R6 and S1 have runs only. `lat-L0r` and `lat-L4-itr0-poll` are not in the latency table.
 4. **Full captures.** m12's README says the full captures (4 to 6 million packets each) are kept offline. Only the four 10 s L4 extracts in `captures/` are on the branch.
 
 ## Scripts that do not run as committed
 
-- [tools/run.sh](../../milestones/12-bare-metal/tools/run.sh) writes to `tools/runs/`, not the sibling `runs/` folder the results are in.
+- [tools/run.sh](m12-bare-metal/tools/run.sh) writes to `tools/runs/`, not the sibling `runs/` folder the results are in.
 
 ## Evidence
 
-Folder README: [milestones/12-bare-metal/README.md](../../milestones/12-bare-metal/README.md)
+Folder README: [m12-bare-metal/README.md](m12-bare-metal/README.md). The m12 README names the hostile-hour runs (`runs/H1` to `runs/H4`), `F-flood.txt`, `flood-hw.txt` and the flood scripts by their old relative paths; those files are now in [10-under-attack/m12-floods/](../10-under-attack/m12-floods/), with the same layout.
 
-97 files, each where it sits on the branch.
+97 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 
-| File | Type | Size |
-|---|---|---|
-| [milestones/12-bare-metal/README.md](../../milestones/12-bare-metal/README.md) | notes | 21.9 KB |
-| [milestones/12-bare-metal/analysis/A0-bfdd-idle.txt](../../milestones/12-bare-metal/analysis/A0-bfdd-idle.txt) | text | 4.0 KB |
-| [milestones/12-bare-metal/analysis/A1-bfdd-ladder.txt](../../milestones/12-bare-metal/analysis/A1-bfdd-ladder.txt) | text | 8.9 KB |
-| [milestones/12-bare-metal/analysis/B0-xdp-idle.txt](../../milestones/12-bare-metal/analysis/B0-xdp-idle.txt) | text | 4.2 KB |
-| [milestones/12-bare-metal/analysis/B1-xdp-ladder.txt](../../milestones/12-bare-metal/analysis/B1-xdp-ladder.txt) | text | 5.8 KB |
-| [milestones/12-bare-metal/analysis/B10-packaged-ladder.txt](../../milestones/12-bare-metal/analysis/B10-packaged-ladder.txt) | text | 4.0 KB |
-| [milestones/12-bare-metal/analysis/B2-xdp-nodeadman-ladder.txt](../../milestones/12-bare-metal/analysis/B2-xdp-nodeadman-ladder.txt) | text | 5.9 KB |
-| [milestones/12-bare-metal/analysis/B3-xdp-deadman2s-ladder.txt](../../milestones/12-bare-metal/analysis/B3-xdp-deadman2s-ladder.txt) | text | 6.0 KB |
-| [milestones/12-bare-metal/analysis/B4a-xdp-fifo10-ladder.txt](../../milestones/12-bare-metal/analysis/B4a-xdp-fifo10-ladder.txt) | text | 5.8 KB |
-| [milestones/12-bare-metal/analysis/B4b-xdp-fifo51-ladder.txt](../../milestones/12-bare-metal/analysis/B4b-xdp-fifo51-ladder.txt) | text | 4.1 KB |
-| [milestones/12-bare-metal/analysis/B4c-xdp-fifo60-ladder.txt](../../milestones/12-bare-metal/analysis/B4c-xdp-fifo60-ladder.txt) | text | 4.1 KB |
-| [milestones/12-bare-metal/analysis/B5-xdp-demandfix-2s-ladder.txt](../../milestones/12-bare-metal/analysis/B5-xdp-demandfix-2s-ladder.txt) | text | 5.8 KB |
-| [milestones/12-bare-metal/analysis/B6-xdp-demandfix2-2s-ladder.txt](../../milestones/12-bare-metal/analysis/B6-xdp-demandfix2-2s-ladder.txt) | text | 5.7 KB |
-| [milestones/12-bare-metal/analysis/B7-xdp-demandfix3-2s-ladder.txt](../../milestones/12-bare-metal/analysis/B7-xdp-demandfix3-2s-ladder.txt) | text | 5.4 KB |
-| [milestones/12-bare-metal/analysis/B9-main-fc32c4f-fifo60-ladder.txt](../../milestones/12-bare-metal/analysis/B9-main-fc32c4f-fifo60-ladder.txt) | text | 4.1 KB |
-| [milestones/12-bare-metal/analysis/latency.txt](../../milestones/12-bare-metal/analysis/latency.txt) | text | 4.6 KB |
-| [milestones/12-bare-metal/captures/A1-bfdd-ladder-L4-10s.pcap.gz](../../milestones/12-bare-metal/captures/A1-bfdd-ladder-L4-10s.pcap.gz) | capture, gzip | 3.2 MB |
-| [milestones/12-bare-metal/captures/B1-xdp-ladder-L4-10s.pcap.gz](../../milestones/12-bare-metal/captures/B1-xdp-ladder-L4-10s.pcap.gz) | capture, gzip | 4.4 MB |
-| [milestones/12-bare-metal/captures/B4a-xdp-fifo10-ladder-L4-10s.pcap.gz](../../milestones/12-bare-metal/captures/B4a-xdp-fifo10-ladder-L4-10s.pcap.gz) | capture, gzip | 1.5 MB |
-| [milestones/12-bare-metal/captures/B9-main-fc32c4f-fifo60-ladder-L4-10s.pcap.gz](../../milestones/12-bare-metal/captures/B9-main-fc32c4f-fifo60-ladder-L4-10s.pcap.gz) | capture, gzip | 4.5 MB |
-| [milestones/12-bare-metal/runs/A0-bfdd-idle/log](../../milestones/12-bare-metal/runs/A0-bfdd-idle/log) | log | 326 B |
-| [milestones/12-bare-metal/runs/A1-bfdd-ladder/log](../../milestones/12-bare-metal/runs/A1-bfdd-ladder/log) | log | 446 B |
-| [milestones/12-bare-metal/runs/A1-bfdd-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/A1-bfdd-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/A1-bfdd-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/A1-bfdd-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B0-xdp-idle/log](../../milestones/12-bare-metal/runs/B0-xdp-idle/log) | log | 492 B |
-| [milestones/12-bare-metal/runs/B1-xdp-ladder/log](../../milestones/12-bare-metal/runs/B1-xdp-ladder/log) | log | 612 B |
-| [milestones/12-bare-metal/runs/B1-xdp-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B1-xdp-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B1-xdp-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B1-xdp-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B12-lab-combined/log](../../milestones/12-bare-metal/runs/B12-lab-combined/log) | log | 351 B |
-| [milestones/12-bare-metal/runs/B12-lab-combined/stress-L3.txt](../../milestones/12-bare-metal/runs/B12-lab-combined/stress-L3.txt) | text | 601 B |
-| [milestones/12-bare-metal/runs/B12-lab-combined/stress-L4.txt](../../milestones/12-bare-metal/runs/B12-lab-combined/stress-L4.txt) | text | 563 B |
-| [milestones/12-bare-metal/runs/B2-xdp-nodeadman-ladder/log](../../milestones/12-bare-metal/runs/B2-xdp-nodeadman-ladder/log) | log | 635 B |
-| [milestones/12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B3-xdp-deadman2s-ladder/log](../../milestones/12-bare-metal/runs/B3-xdp-deadman2s-ladder/log) | log | 641 B |
-| [milestones/12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B4a-xdp-fifo10-ladder/log](../../milestones/12-bare-metal/runs/B4a-xdp-fifo10-ladder/log) | log | 620 B |
-| [milestones/12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B4b-xdp-fifo51-ladder/log](../../milestones/12-bare-metal/runs/B4b-xdp-fifo51-ladder/log) | log | 616 B |
-| [milestones/12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B4c-xdp-fifo60-ladder/log](../../milestones/12-bare-metal/runs/B4c-xdp-fifo60-ladder/log) | log | 616 B |
-| [milestones/12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/log](../../milestones/12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/log) | log | 642 B |
-| [milestones/12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/log](../../milestones/12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/log) | log | 643 B |
-| [milestones/12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/log](../../milestones/12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/log) | log | 645 B |
-| [milestones/12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/log](../../milestones/12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/log) | log | 624 B |
-| [milestones/12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L3.txt) | text | 593 B |
-| [milestones/12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L4.txt) | text | 555 B |
-| [milestones/12-bare-metal/runs/C1-deadline-prio99-floodD/log](../../milestones/12-bare-metal/runs/C1-deadline-prio99-floodD/log) | log | 590 B |
-| [milestones/12-bare-metal/runs/C1-deadline-prio99-floodD/stress-L4.txt](../../milestones/12-bare-metal/runs/C1-deadline-prio99-floodD/stress-L4.txt) | text | 563 B |
-| [milestones/12-bare-metal/runs/R1-fifo60-vs-prio99/log](../../milestones/12-bare-metal/runs/R1-fifo60-vs-prio99/log) | log | 555 B |
-| [milestones/12-bare-metal/runs/R1-fifo60-vs-prio99/stress-L4.txt](../../milestones/12-bare-metal/runs/R1-fifo60-vs-prio99/stress-L4.txt) | text | 563 B |
-| [milestones/12-bare-metal/runs/R2-deadline-1of10-vs-prio99/log](../../milestones/12-bare-metal/runs/R2-deadline-1of10-vs-prio99/log) | log | 563 B |
-| [milestones/12-bare-metal/runs/R2-deadline-1of10-vs-prio99/stress-L4.txt](../../milestones/12-bare-metal/runs/R2-deadline-1of10-vs-prio99/stress-L4.txt) | text | 563 B |
-| [milestones/12-bare-metal/runs/R3-deadline-02of10-vs-prio99/log](../../milestones/12-bare-metal/runs/R3-deadline-02of10-vs-prio99/log) | log | 564 B |
-| [milestones/12-bare-metal/runs/R3-deadline-02of10-vs-prio99/stress-L4.txt](../../milestones/12-bare-metal/runs/R3-deadline-02of10-vs-prio99/stress-L4.txt) | text | 563 B |
-| [milestones/12-bare-metal/runs/R4-deadline-005of10-vs-prio99/log](../../milestones/12-bare-metal/runs/R4-deadline-005of10-vs-prio99/log) | log | 565 B |
-| [milestones/12-bare-metal/runs/R4-deadline-005of10-vs-prio99/stress-L4.txt](../../milestones/12-bare-metal/runs/R4-deadline-005of10-vs-prio99/stress-L4.txt) | text | 563 B |
-| [milestones/12-bare-metal/runs/R5-deadline-1of10-ladder/log](../../milestones/12-bare-metal/runs/R5-deadline-1of10-ladder/log) | log | 618 B |
-| [milestones/12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L3.txt](../../milestones/12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L3.txt) | text | 601 B |
-| [milestones/12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L4.txt](../../milestones/12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L4.txt) | text | 563 B |
-| [milestones/12-bare-metal/runs/R6-packaged-deadline-vs-prio99/log](../../milestones/12-bare-metal/runs/R6-packaged-deadline-vs-prio99/log) | log | 595 B |
-| [milestones/12-bare-metal/runs/R6-packaged-deadline-vs-prio99/stress-L4.txt](../../milestones/12-bare-metal/runs/R6-packaged-deadline-vs-prio99/stress-L4.txt) | text | 563 B |
-| [milestones/12-bare-metal/runs/S1-soak-main-5b8e73f/log](../../milestones/12-bare-metal/runs/S1-soak-main-5b8e73f/log) | log | 6.0 KB |
-| [milestones/12-bare-metal/runs/lat-L0-default/log](../../milestones/12-bare-metal/runs/lat-L0-default/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/runs/lat-L0r-default-after/log](../../milestones/12-bare-metal/runs/lat-L0r-default-after/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/runs/lat-L1-itr0/log](../../milestones/12-bare-metal/runs/lat-L1-itr0/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/runs/lat-L2-c1e/log](../../milestones/12-bare-metal/runs/lat-L2-c1e/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/runs/lat-L3-itr0-c1e/log](../../milestones/12-bare-metal/runs/lat-L3-itr0-c1e/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/runs/lat-L4-itr0-poll/log](../../milestones/12-bare-metal/runs/lat-L4-itr0-poll/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/runs/lat-L5r-aspmoff/log](../../milestones/12-bare-metal/runs/lat-L5r-aspmoff/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/runs/lat-L6r-aspmoff-itr0/log](../../milestones/12-bare-metal/runs/lat-L6r-aspmoff-itr0/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/runs/lat-L7r-aspmoff-c1e/log](../../milestones/12-bare-metal/runs/lat-L7r-aspmoff-c1e/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/runs/lat-L8r-aspmoff-itr0-c1e/log](../../milestones/12-bare-metal/runs/lat-L8r-aspmoff-itr0-c1e/log) | log | 1.5 KB |
-| [milestones/12-bare-metal/tools/bfdcap.py](../../milestones/12-bare-metal/tools/bfdcap.py) | Python | 6.8 KB |
-| [milestones/12-bare-metal/tools/classmap.json](../../milestones/12-bare-metal/tools/classmap.json) | JSON | 37.8 KB |
-| [milestones/12-bare-metal/tools/flaps.py](../../milestones/12-bare-metal/tools/flaps.py) | Python | 3.0 KB |
-| [milestones/12-bare-metal/tools/hwts.py](../../milestones/12-bare-metal/tools/hwts.py) | Python | 623 B |
-| [milestones/12-bare-metal/tools/icmplat.py](../../milestones/12-bare-metal/tools/icmplat.py) | Python | 912 B |
-| [milestones/12-bare-metal/tools/icmpsplit.py](../../milestones/12-bare-metal/tools/icmpsplit.py) | Python | 1005 B |
-| [milestones/12-bare-metal/tools/lat.sh](../../milestones/12-bare-metal/tools/lat.sh) | shell | 2.2 KB |
-| [milestones/12-bare-metal/tools/mode_a.sh](../../milestones/12-bare-metal/tools/mode_a.sh) | shell | 567 B |
-| [milestones/12-bare-metal/tools/mode_b.sh](../../milestones/12-bare-metal/tools/mode_b.sh) | shell | 1.1 KB |
-| [milestones/12-bare-metal/tools/run.sh](../../milestones/12-bare-metal/tools/run.sh) | shell | 2.5 KB |
-| [milestones/12-bare-metal/tools/rxts.py](../../milestones/12-bare-metal/tools/rxts.py) | Python | 1.5 KB |
-| [milestones/12-bare-metal/tools/soak.sh](../../milestones/12-bare-metal/tools/soak.sh) | shell | 1.0 KB |
-| [milestones/12-bare-metal/tools/turn.sh](../../milestones/12-bare-metal/tools/turn.sh) | shell | 589 B |
+| File | Was | Type | Size |
+|---|---|---|---|
+| [m12-bare-metal/README.md](m12-bare-metal/README.md) | `milestones/12-bare-metal/README.md` | notes | 21.9 KB |
+| [m12-bare-metal/analysis/A0-bfdd-idle.txt](m12-bare-metal/analysis/A0-bfdd-idle.txt) | `milestones/12-bare-metal/analysis/A0-bfdd-idle.txt` | text | 4.0 KB |
+| [m12-bare-metal/analysis/A1-bfdd-ladder.txt](m12-bare-metal/analysis/A1-bfdd-ladder.txt) | `milestones/12-bare-metal/analysis/A1-bfdd-ladder.txt` | text | 8.9 KB |
+| [m12-bare-metal/analysis/B0-xdp-idle.txt](m12-bare-metal/analysis/B0-xdp-idle.txt) | `milestones/12-bare-metal/analysis/B0-xdp-idle.txt` | text | 4.2 KB |
+| [m12-bare-metal/analysis/B1-xdp-ladder.txt](m12-bare-metal/analysis/B1-xdp-ladder.txt) | `milestones/12-bare-metal/analysis/B1-xdp-ladder.txt` | text | 5.8 KB |
+| [m12-bare-metal/analysis/B10-packaged-ladder.txt](m12-bare-metal/analysis/B10-packaged-ladder.txt) | `milestones/12-bare-metal/analysis/B10-packaged-ladder.txt` | text | 4.0 KB |
+| [m12-bare-metal/analysis/B2-xdp-nodeadman-ladder.txt](m12-bare-metal/analysis/B2-xdp-nodeadman-ladder.txt) | `milestones/12-bare-metal/analysis/B2-xdp-nodeadman-ladder.txt` | text | 5.9 KB |
+| [m12-bare-metal/analysis/B3-xdp-deadman2s-ladder.txt](m12-bare-metal/analysis/B3-xdp-deadman2s-ladder.txt) | `milestones/12-bare-metal/analysis/B3-xdp-deadman2s-ladder.txt` | text | 6.0 KB |
+| [m12-bare-metal/analysis/B4a-xdp-fifo10-ladder.txt](m12-bare-metal/analysis/B4a-xdp-fifo10-ladder.txt) | `milestones/12-bare-metal/analysis/B4a-xdp-fifo10-ladder.txt` | text | 5.8 KB |
+| [m12-bare-metal/analysis/B4b-xdp-fifo51-ladder.txt](m12-bare-metal/analysis/B4b-xdp-fifo51-ladder.txt) | `milestones/12-bare-metal/analysis/B4b-xdp-fifo51-ladder.txt` | text | 4.1 KB |
+| [m12-bare-metal/analysis/B4c-xdp-fifo60-ladder.txt](m12-bare-metal/analysis/B4c-xdp-fifo60-ladder.txt) | `milestones/12-bare-metal/analysis/B4c-xdp-fifo60-ladder.txt` | text | 4.1 KB |
+| [m12-bare-metal/analysis/B5-xdp-demandfix-2s-ladder.txt](m12-bare-metal/analysis/B5-xdp-demandfix-2s-ladder.txt) | `milestones/12-bare-metal/analysis/B5-xdp-demandfix-2s-ladder.txt` | text | 5.8 KB |
+| [m12-bare-metal/analysis/B6-xdp-demandfix2-2s-ladder.txt](m12-bare-metal/analysis/B6-xdp-demandfix2-2s-ladder.txt) | `milestones/12-bare-metal/analysis/B6-xdp-demandfix2-2s-ladder.txt` | text | 5.7 KB |
+| [m12-bare-metal/analysis/B7-xdp-demandfix3-2s-ladder.txt](m12-bare-metal/analysis/B7-xdp-demandfix3-2s-ladder.txt) | `milestones/12-bare-metal/analysis/B7-xdp-demandfix3-2s-ladder.txt` | text | 5.4 KB |
+| [m12-bare-metal/analysis/B9-main-fc32c4f-fifo60-ladder.txt](m12-bare-metal/analysis/B9-main-fc32c4f-fifo60-ladder.txt) | `milestones/12-bare-metal/analysis/B9-main-fc32c4f-fifo60-ladder.txt` | text | 4.1 KB |
+| [m12-bare-metal/analysis/latency.txt](m12-bare-metal/analysis/latency.txt) | `milestones/12-bare-metal/analysis/latency.txt` | text | 4.6 KB |
+| [m12-bare-metal/captures/A1-bfdd-ladder-L4-10s.pcap.gz](m12-bare-metal/captures/A1-bfdd-ladder-L4-10s.pcap.gz) | `milestones/12-bare-metal/captures/A1-bfdd-ladder-L4-10s.pcap.gz` | capture, gzip | 3.2 MB |
+| [m12-bare-metal/captures/B1-xdp-ladder-L4-10s.pcap.gz](m12-bare-metal/captures/B1-xdp-ladder-L4-10s.pcap.gz) | `milestones/12-bare-metal/captures/B1-xdp-ladder-L4-10s.pcap.gz` | capture, gzip | 4.4 MB |
+| [m12-bare-metal/captures/B4a-xdp-fifo10-ladder-L4-10s.pcap.gz](m12-bare-metal/captures/B4a-xdp-fifo10-ladder-L4-10s.pcap.gz) | `milestones/12-bare-metal/captures/B4a-xdp-fifo10-ladder-L4-10s.pcap.gz` | capture, gzip | 1.5 MB |
+| [m12-bare-metal/captures/B9-main-fc32c4f-fifo60-ladder-L4-10s.pcap.gz](m12-bare-metal/captures/B9-main-fc32c4f-fifo60-ladder-L4-10s.pcap.gz) | `milestones/12-bare-metal/captures/B9-main-fc32c4f-fifo60-ladder-L4-10s.pcap.gz` | capture, gzip | 4.5 MB |
+| [m12-bare-metal/runs/A0-bfdd-idle/log](m12-bare-metal/runs/A0-bfdd-idle/log) | `milestones/12-bare-metal/runs/A0-bfdd-idle/log` | log | 326 B |
+| [m12-bare-metal/runs/A1-bfdd-ladder/log](m12-bare-metal/runs/A1-bfdd-ladder/log) | `milestones/12-bare-metal/runs/A1-bfdd-ladder/log` | log | 446 B |
+| [m12-bare-metal/runs/A1-bfdd-ladder/stress-L3.txt](m12-bare-metal/runs/A1-bfdd-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/A1-bfdd-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/A1-bfdd-ladder/stress-L4.txt](m12-bare-metal/runs/A1-bfdd-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/A1-bfdd-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B0-xdp-idle/log](m12-bare-metal/runs/B0-xdp-idle/log) | `milestones/12-bare-metal/runs/B0-xdp-idle/log` | log | 492 B |
+| [m12-bare-metal/runs/B1-xdp-ladder/log](m12-bare-metal/runs/B1-xdp-ladder/log) | `milestones/12-bare-metal/runs/B1-xdp-ladder/log` | log | 612 B |
+| [m12-bare-metal/runs/B1-xdp-ladder/stress-L3.txt](m12-bare-metal/runs/B1-xdp-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B1-xdp-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B1-xdp-ladder/stress-L4.txt](m12-bare-metal/runs/B1-xdp-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B1-xdp-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B12-lab-combined/log](m12-bare-metal/runs/B12-lab-combined/log) | `milestones/12-bare-metal/runs/B12-lab-combined/log` | log | 351 B |
+| [m12-bare-metal/runs/B12-lab-combined/stress-L3.txt](m12-bare-metal/runs/B12-lab-combined/stress-L3.txt) | `milestones/12-bare-metal/runs/B12-lab-combined/stress-L3.txt` | text | 601 B |
+| [m12-bare-metal/runs/B12-lab-combined/stress-L4.txt](m12-bare-metal/runs/B12-lab-combined/stress-L4.txt) | `milestones/12-bare-metal/runs/B12-lab-combined/stress-L4.txt` | text | 563 B |
+| [m12-bare-metal/runs/B2-xdp-nodeadman-ladder/log](m12-bare-metal/runs/B2-xdp-nodeadman-ladder/log) | `milestones/12-bare-metal/runs/B2-xdp-nodeadman-ladder/log` | log | 635 B |
+| [m12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L3.txt](m12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L4.txt](m12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B2-xdp-nodeadman-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B3-xdp-deadman2s-ladder/log](m12-bare-metal/runs/B3-xdp-deadman2s-ladder/log) | `milestones/12-bare-metal/runs/B3-xdp-deadman2s-ladder/log` | log | 641 B |
+| [m12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L3.txt](m12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L4.txt](m12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B3-xdp-deadman2s-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B4a-xdp-fifo10-ladder/log](m12-bare-metal/runs/B4a-xdp-fifo10-ladder/log) | `milestones/12-bare-metal/runs/B4a-xdp-fifo10-ladder/log` | log | 620 B |
+| [m12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L3.txt](m12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L4.txt](m12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B4a-xdp-fifo10-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B4b-xdp-fifo51-ladder/log](m12-bare-metal/runs/B4b-xdp-fifo51-ladder/log) | `milestones/12-bare-metal/runs/B4b-xdp-fifo51-ladder/log` | log | 616 B |
+| [m12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L3.txt](m12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L4.txt](m12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B4b-xdp-fifo51-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B4c-xdp-fifo60-ladder/log](m12-bare-metal/runs/B4c-xdp-fifo60-ladder/log) | `milestones/12-bare-metal/runs/B4c-xdp-fifo60-ladder/log` | log | 616 B |
+| [m12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L3.txt](m12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L4.txt](m12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B4c-xdp-fifo60-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/log](m12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/log) | `milestones/12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/log` | log | 642 B |
+| [m12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L3.txt](m12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L4.txt](m12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B5-xdp-demandfix-2s-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/log](m12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/log) | `milestones/12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/log` | log | 643 B |
+| [m12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L3.txt](m12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L4.txt](m12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B6-xdp-demandfix2-2s-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/log](m12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/log) | `milestones/12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/log` | log | 645 B |
+| [m12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L3.txt](m12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L4.txt](m12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B7-xdp-demandfix3-2s-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/log](m12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/log) | `milestones/12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/log` | log | 624 B |
+| [m12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L3.txt](m12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L3.txt` | text | 593 B |
+| [m12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L4.txt](m12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/B9-main-fc32c4f-fifo60-ladder/stress-L4.txt` | text | 555 B |
+| [m12-bare-metal/runs/C1-deadline-prio99-floodD/log](m12-bare-metal/runs/C1-deadline-prio99-floodD/log) | `milestones/12-bare-metal/runs/C1-deadline-prio99-floodD/log` | log | 590 B |
+| [m12-bare-metal/runs/C1-deadline-prio99-floodD/stress-L4.txt](m12-bare-metal/runs/C1-deadline-prio99-floodD/stress-L4.txt) | `milestones/12-bare-metal/runs/C1-deadline-prio99-floodD/stress-L4.txt` | text | 563 B |
+| [m12-bare-metal/runs/R1-fifo60-vs-prio99/log](m12-bare-metal/runs/R1-fifo60-vs-prio99/log) | `milestones/12-bare-metal/runs/R1-fifo60-vs-prio99/log` | log | 555 B |
+| [m12-bare-metal/runs/R1-fifo60-vs-prio99/stress-L4.txt](m12-bare-metal/runs/R1-fifo60-vs-prio99/stress-L4.txt) | `milestones/12-bare-metal/runs/R1-fifo60-vs-prio99/stress-L4.txt` | text | 563 B |
+| [m12-bare-metal/runs/R2-deadline-1of10-vs-prio99/log](m12-bare-metal/runs/R2-deadline-1of10-vs-prio99/log) | `milestones/12-bare-metal/runs/R2-deadline-1of10-vs-prio99/log` | log | 563 B |
+| [m12-bare-metal/runs/R2-deadline-1of10-vs-prio99/stress-L4.txt](m12-bare-metal/runs/R2-deadline-1of10-vs-prio99/stress-L4.txt) | `milestones/12-bare-metal/runs/R2-deadline-1of10-vs-prio99/stress-L4.txt` | text | 563 B |
+| [m12-bare-metal/runs/R3-deadline-02of10-vs-prio99/log](m12-bare-metal/runs/R3-deadline-02of10-vs-prio99/log) | `milestones/12-bare-metal/runs/R3-deadline-02of10-vs-prio99/log` | log | 564 B |
+| [m12-bare-metal/runs/R3-deadline-02of10-vs-prio99/stress-L4.txt](m12-bare-metal/runs/R3-deadline-02of10-vs-prio99/stress-L4.txt) | `milestones/12-bare-metal/runs/R3-deadline-02of10-vs-prio99/stress-L4.txt` | text | 563 B |
+| [m12-bare-metal/runs/R4-deadline-005of10-vs-prio99/log](m12-bare-metal/runs/R4-deadline-005of10-vs-prio99/log) | `milestones/12-bare-metal/runs/R4-deadline-005of10-vs-prio99/log` | log | 565 B |
+| [m12-bare-metal/runs/R4-deadline-005of10-vs-prio99/stress-L4.txt](m12-bare-metal/runs/R4-deadline-005of10-vs-prio99/stress-L4.txt) | `milestones/12-bare-metal/runs/R4-deadline-005of10-vs-prio99/stress-L4.txt` | text | 563 B |
+| [m12-bare-metal/runs/R5-deadline-1of10-ladder/log](m12-bare-metal/runs/R5-deadline-1of10-ladder/log) | `milestones/12-bare-metal/runs/R5-deadline-1of10-ladder/log` | log | 618 B |
+| [m12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L3.txt](m12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L3.txt) | `milestones/12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L3.txt` | text | 601 B |
+| [m12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L4.txt](m12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L4.txt) | `milestones/12-bare-metal/runs/R5-deadline-1of10-ladder/stress-L4.txt` | text | 563 B |
+| [m12-bare-metal/runs/R6-packaged-deadline-vs-prio99/log](m12-bare-metal/runs/R6-packaged-deadline-vs-prio99/log) | `milestones/12-bare-metal/runs/R6-packaged-deadline-vs-prio99/log` | log | 595 B |
+| [m12-bare-metal/runs/R6-packaged-deadline-vs-prio99/stress-L4.txt](m12-bare-metal/runs/R6-packaged-deadline-vs-prio99/stress-L4.txt) | `milestones/12-bare-metal/runs/R6-packaged-deadline-vs-prio99/stress-L4.txt` | text | 563 B |
+| [m12-bare-metal/runs/S1-soak-main-5b8e73f/log](m12-bare-metal/runs/S1-soak-main-5b8e73f/log) | `milestones/12-bare-metal/runs/S1-soak-main-5b8e73f/log` | log | 6.0 KB |
+| [m12-bare-metal/runs/lat-L0-default/log](m12-bare-metal/runs/lat-L0-default/log) | `milestones/12-bare-metal/runs/lat-L0-default/log` | log | 1.5 KB |
+| [m12-bare-metal/runs/lat-L0r-default-after/log](m12-bare-metal/runs/lat-L0r-default-after/log) | `milestones/12-bare-metal/runs/lat-L0r-default-after/log` | log | 1.5 KB |
+| [m12-bare-metal/runs/lat-L1-itr0/log](m12-bare-metal/runs/lat-L1-itr0/log) | `milestones/12-bare-metal/runs/lat-L1-itr0/log` | log | 1.5 KB |
+| [m12-bare-metal/runs/lat-L2-c1e/log](m12-bare-metal/runs/lat-L2-c1e/log) | `milestones/12-bare-metal/runs/lat-L2-c1e/log` | log | 1.5 KB |
+| [m12-bare-metal/runs/lat-L3-itr0-c1e/log](m12-bare-metal/runs/lat-L3-itr0-c1e/log) | `milestones/12-bare-metal/runs/lat-L3-itr0-c1e/log` | log | 1.5 KB |
+| [m12-bare-metal/runs/lat-L4-itr0-poll/log](m12-bare-metal/runs/lat-L4-itr0-poll/log) | `milestones/12-bare-metal/runs/lat-L4-itr0-poll/log` | log | 1.5 KB |
+| [m12-bare-metal/runs/lat-L5r-aspmoff/log](m12-bare-metal/runs/lat-L5r-aspmoff/log) | `milestones/12-bare-metal/runs/lat-L5r-aspmoff/log` | log | 1.5 KB |
+| [m12-bare-metal/runs/lat-L6r-aspmoff-itr0/log](m12-bare-metal/runs/lat-L6r-aspmoff-itr0/log) | `milestones/12-bare-metal/runs/lat-L6r-aspmoff-itr0/log` | log | 1.5 KB |
+| [m12-bare-metal/runs/lat-L7r-aspmoff-c1e/log](m12-bare-metal/runs/lat-L7r-aspmoff-c1e/log) | `milestones/12-bare-metal/runs/lat-L7r-aspmoff-c1e/log` | log | 1.5 KB |
+| [m12-bare-metal/runs/lat-L8r-aspmoff-itr0-c1e/log](m12-bare-metal/runs/lat-L8r-aspmoff-itr0-c1e/log) | `milestones/12-bare-metal/runs/lat-L8r-aspmoff-itr0-c1e/log` | log | 1.5 KB |
+| [m12-bare-metal/tools/bfdcap.py](m12-bare-metal/tools/bfdcap.py) | `milestones/12-bare-metal/tools/bfdcap.py` | Python | 6.8 KB |
+| [m12-bare-metal/tools/classmap.json](m12-bare-metal/tools/classmap.json) | `milestones/12-bare-metal/tools/classmap.json` | JSON | 37.8 KB |
+| [m12-bare-metal/tools/flaps.py](m12-bare-metal/tools/flaps.py) | `milestones/12-bare-metal/tools/flaps.py` | Python | 3.0 KB |
+| [m12-bare-metal/tools/hwts.py](m12-bare-metal/tools/hwts.py) | `milestones/12-bare-metal/tools/hwts.py` | Python | 623 B |
+| [m12-bare-metal/tools/icmplat.py](m12-bare-metal/tools/icmplat.py) | `milestones/12-bare-metal/tools/icmplat.py` | Python | 912 B |
+| [m12-bare-metal/tools/icmpsplit.py](m12-bare-metal/tools/icmpsplit.py) | `milestones/12-bare-metal/tools/icmpsplit.py` | Python | 1005 B |
+| [m12-bare-metal/tools/lat.sh](m12-bare-metal/tools/lat.sh) | `milestones/12-bare-metal/tools/lat.sh` | shell | 2.2 KB |
+| [m12-bare-metal/tools/mode_a.sh](m12-bare-metal/tools/mode_a.sh) | `milestones/12-bare-metal/tools/mode_a.sh` | shell | 567 B |
+| [m12-bare-metal/tools/mode_b.sh](m12-bare-metal/tools/mode_b.sh) | `milestones/12-bare-metal/tools/mode_b.sh` | shell | 1.1 KB |
+| [m12-bare-metal/tools/run.sh](m12-bare-metal/tools/run.sh) | `milestones/12-bare-metal/tools/run.sh` | shell | 2.5 KB |
+| [m12-bare-metal/tools/rxts.py](m12-bare-metal/tools/rxts.py) | `milestones/12-bare-metal/tools/rxts.py` | Python | 1.5 KB |
+| [m12-bare-metal/tools/soak.sh](m12-bare-metal/tools/soak.sh) | `milestones/12-bare-metal/tools/soak.sh` | shell | 1.0 KB |
+| [m12-bare-metal/tools/turn.sh](m12-bare-metal/tools/turn.sh) | `milestones/12-bare-metal/tools/turn.sh` | shell | 589 B |

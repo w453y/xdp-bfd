@@ -2,9 +2,9 @@
 
 This branch is the research record behind [xdp-bfd](https://github.com/w453y/xdp-bfd): every capture, log, script and note from the first stress test on 2026-07-06 to the attack runs on bare metal on 2026-10-03. The code lives on `main`; user documentation lives in the [wiki](https://github.com/w453y/xdp-bfd/wiki).
 
-This folder adds a reading order. It follows the ten-part blog series [Building xdp-bfd](https://w453y.me/writing/series/line-card-bfd/). Each part has a folder here whose README states the question, the answer, where the evidence sits on this branch, what changed on `main` since, and where the series, the branch and `main` disagree.
+The branch is laid out in the order of the ten-part blog series [Building xdp-bfd](https://w453y.me/writing/series/line-card-bfd/). Each part has a folder at the root. Its README states the question, the answer, what changed on `main` since, and where the series, the branch and `main` disagree, and lists every file in the folder with the path it had before.
 
-Nothing outside `series/` was moved or edited to make this. Every link points at a file where it already sits.
+On 2026-12-12 every file was moved here from `milestones/`, `investigations/`, `review/`, `benchmarks/` and `tools/` with `git mv`. Nothing was deleted, every file has the same bytes, and `git log --follow` keeps each file's history. The only edits to existing files are relative link paths the moves would have broken. The previous README is [archive-overview.md](archive-overview.md).
 
 ## The question
 
@@ -16,7 +16,7 @@ Transmit has to leave userspace. XDP cannot originate a packet, so the engine re
 
 ## The ten parts
 
-| Part | Blog post | Dates on the branch | Milestones and evidence | Finding |
+| Part | Blog post | Dates on the branch | Folder | Finding |
 |---|---|---|---|---|
 | 1 | [Why does software BFD flap?](https://w453y.me/writing/xdp-bfd-1-why-software-bfd-flaps/) | 2026-07-06 | [01-why-software-bfd-flaps](01-why-software-bfd-flaps/) | bfdd flaps 44 times in 120 s under timer load; a 160-line daemon survives it but not SCHED_FIFO load. |
 | 2 | [Getting transmit out of userspace](https://w453y.me/writing/xdp-bfd-2-getting-tx-out-of-userspace/) | 2026-07-06 to 07-07 | [02-transmit-out-of-userspace](02-transmit-out-of-userspace/) | Of five transmit designs, only reflecting the peer's packet in XDP survives SCHED_FIFO load at normal priority. |
@@ -35,29 +35,35 @@ The ten investigations in part 7 were done between parts 5 and 6 in time, and pa
 
 | Path | What it is | Covered in |
 |---|---|---|
-| [../writeup.md](../writeup.md) | The long writeup, written in July and extended through auth. Holds parts 1, 2, 3, 5 and most of 6. | parts 1-6 link its sections |
-| [../reproduction.md](../reproduction.md) | How the VM testbed was built and run, as of the auth milestone. | [reproduction-main-2026-12.md](reproduction-main-2026-12.md) lists what differs on `main` today |
-| [../milestones/](../milestones/) | One folder per milestone. Directory numbers do not match the milestone labels for 01-05, see below. | parts 1-6, 9, 10 |
-| [../investigations/](../investigations/) | Ten investigations from the review period. | part 7 |
-| [../review/](../review/) | Summary of the 2026-08 outside review. | part 7 |
-| [../benchmarks/](../benchmarks/) | Headline captures and the charts, measured on the m5-hardening binary. | part 3 |
-| [../tools/](../tools/) | Measurement scripts, the support-matrix harness, retired rigs. | parts 7, 8, 10 |
-| [../branding/social-preview.png](../branding/social-preview.png) | Repository social preview image. | |
-| [../README.md](../README.md) | The branch's original index. | |
+| [writeup.md](writeup.md) | The long writeup, written in July and extended through auth. Holds parts 1, 2, 3, 5 and most of 6. | parts 1-6 link its sections |
+| [reproduction.md](reproduction.md) | How the VM testbed was built and run, as of the auth milestone. | [reproduction-main-2026-12.md](reproduction-main-2026-12.md) lists what differs on `main` today |
+| [tools/](tools/) | Measurement scripts shared by the investigations, and two retired rigs. | part 7 |
+| [archive-overview.md](archive-overview.md) | The branch's previous README, by milestone and investigation. | |
+| [branding/social-preview.png](branding/social-preview.png) | Repository social preview image. | |
 
-## Labels against directories
+## Where things were
 
-| Label in the text | Directory |
+| Was | Now |
 |---|---|
-| m1 (baseline), m2 (observer) | `milestones/01-baseline` |
-| m3 (TX bake-off) | `milestones/02-tx-bakeoff` |
-| m4 (FRR dataplane) | `milestones/03-frr-dataplane` |
-| m5, m5b to m5g (hardening) | `milestones/04-hardening` |
-| refactor-shared-abi | `milestones/05-abi-refactor` |
-| m6 to m12 | `milestones/06-multisession` to `milestones/12-bare-metal` |
-| M9 in `tools/measure/m9-flood.py` and `tools/matrix/m9-flood.md` | a flood benchmark label, not milestone m9 (multihop); see part 10 |
-| m1 to m4 inside `milestones/12-bare-metal` | the four bare-metal machines, not milestones |
+| `milestones/01-baseline` | [01-why-software-bfd-flaps/m1-baseline/](01-why-software-bfd-flaps/m1-baseline/), except the three m2 observer files, now in [02-transmit-out-of-userspace/m2-observer/](02-transmit-out-of-userspace/m2-observer/) |
+| `milestones/02-tx-bakeoff` | [02-transmit-out-of-userspace/m3-tx-bakeoff/](02-transmit-out-of-userspace/m3-tx-bakeoff/) |
+| `milestones/03-frr-dataplane` | [03-results-frr-hardening/m4-frr-dataplane/](03-results-frr-hardening/m4-frr-dataplane/) |
+| `milestones/04-hardening` | [03-results-frr-hardening/m5-hardening/](03-results-frr-hardening/m5-hardening/) |
+| `milestones/05-abi-refactor` | [03-results-frr-hardening/abi-refactor/](03-results-frr-hardening/abi-refactor/) |
+| `benchmarks/` | [03-results-frr-hardening/benchmarks/](03-results-frr-hardening/benchmarks/) |
+| `milestones/06-multisession` | [04-from-1-to-8192-sessions/m6-multisession/](04-from-1-to-8192-sessions/m6-multisession/) |
+| `milestones/07-ipv6`, `08-echo`, `09-multihop` | [05-ipv6-echo-multihop/](05-ipv6-echo-multihop/) `m7-ipv6/`, `m8-echo/`, `m9-multihop/` |
+| `milestones/10-auth` | [06-demand-auth-restart/m10-auth/](06-demand-auth-restart/m10-auth/) |
+| `review/`, `investigations/`, `milestones/11-review-hardening` | [07-checking-my-own-work/](07-checking-my-own-work/) `review/`, `investigations/`, `m11-review-hardening/` |
+| `tools/matrix/` | [08-shipping-it/support-matrix/](08-shipping-it/support-matrix/), except `m9-flood.md` |
+| `milestones/12-bare-metal` | [09-real-hardware/m12-bare-metal/](09-real-hardware/m12-bare-metal/), except the attack runs |
+| attack runs and scripts from `milestones/12-bare-metal` | [10-under-attack/m12-floods/](10-under-attack/m12-floods/), same `runs/`, `analysis/`, `tools/` layout |
+| `tools/measure/m9-flood.py`, `tools/matrix/m9-flood.md` | [10-under-attack/vm-floods/](10-under-attack/vm-floods/) |
+| `README.md` | [archive-overview.md](archive-overview.md) |
+| `series/` (added 2026-12-12) | the part READMEs, this README and [reproduction-main-2026-12.md](reproduction-main-2026-12.md) |
+
+Old text still uses the old labels: m1 and m2 were both in `01-baseline`, m3 in `02-tx-bakeoff`, m4 in `03-frr-dataplane`, m5 to m5g in `04-hardening`. "M9" in `m9-flood.py` and `m9-flood.md` is a flood benchmark label, not milestone m9 (multihop). Inside m12, m1 to m4 are the four machines.
 
 ## Method
 
-Every number here comes from a capture taken outside the system under test: the hypervisor bridge for the VM work, a mirror port with NIC timestamps for bare metal. Process logs were not used for timing, because part 1 showed a starved daemon logging zero timeouts while its peer saw 300 ms of silence. See [writeup.md section 8](../writeup.md#8-coda-method).
+Every number here comes from a capture taken outside the system under test: the hypervisor bridge for the VM work, a mirror port with NIC timestamps for bare metal. Process logs were not used for timing, because part 1 showed a starved daemon logging zero timeouts while its peer saw 300 ms of silence. See [writeup.md section 8](writeup.md#8-coda-method).

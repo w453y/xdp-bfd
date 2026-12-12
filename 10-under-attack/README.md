@@ -2,10 +2,10 @@
 
 Blog: [Building xdp-bfd, part 10](https://w453y.me/writing/xdp-bfd-10-under-attack/) (2026-10-03)
 On this branch:
-- VM floods on the 64-session mesh: `tools/measure/m9-flood.py` and `tools/matrix/m9-flood.md`. "M9" here is the flood benchmark's label, not milestone m9 (multihop).
-- Hardware floods, the hostile hour and the key-holder review: the flood and attack runs in `milestones/12-bare-metal` (fixes on main PR #30 and #32, FRR #23495 and #23496)
+- VM floods on the 64-session mesh: [vm-floods/](vm-floods/), was `tools/measure/m9-flood.py` and `tools/matrix/m9-flood.md`. "M9" here is the flood benchmark's label, not milestone m9 (multihop).
+- Hardware floods, the hostile hour and the key-holder review: [m12-floods/](m12-floods/), split out of `milestones/12-bare-metal` with its `runs/`, `analysis/` and `tools/` layout kept (fixes on main PR #30 and #32, FRR #23495 and #23496)
 
-Writeup: no section. The blog's closing retrospective matches [writeup.md section 8](../../writeup.md#8-coda-method): nearly every bug was found in a capture, almost none in a log.
+Writeup: no section. The blog's closing retrospective matches [writeup.md section 8](../writeup.md#8-coda-method): nearly every bug was found in a capture, almost none in a log.
 
 ## Question
 
@@ -17,11 +17,11 @@ Plain BFD is cleartext and replayable, so an on-link attacker without a key can 
 
 ## Finding
 
-**VM floods** ([tools/matrix/m9-flood.md](../../tools/matrix/m9-flood.md)). Cost is measured in nanoseconds per frame on the attached program, since packets per second describe the injector (virtio tops out near 700k pps). Before the fix, valid BFD from an unknown pair at full rate took the mesh from 64 to 61 sessions. With XDP dropping anything not valid for a known session, all 64 stayed up. The blog adds the auth failure budget: after 8 bad digests within one detection time, packets are dropped without hashing until it passes.
+**VM floods** ([vm-floods/m9-flood.md](vm-floods/m9-flood.md)). Cost is measured in nanoseconds per frame on the attached program, since packets per second describe the injector (virtio tops out near 700k pps). Before the fix, valid BFD from an unknown pair at full rate took the mesh from 64 to 61 sessions. With XDP dropping anything not valid for a known session, all 64 stayed up. The blog adds the auth failure budget: after 8 bad digests within one detection time, packets are dropped without hashing until it passes.
 
 **1024 sessions** (blog only). Three floods got past basic filtering: a real session's discriminators from an unknown address (221 sessions down), spoofed echo filling the transmit queue used by real replies, and a real session with timers changing in every packet. Each got its own rate limit. Covered on `main` by `c7922f9` ("budget what a forger can make us pass up or reflect").
 
-**Hardware floods** ([analysis/flood-hw.txt](../../milestones/12-bare-metal/analysis/flood-hw.txt)), 1.24M frames/s, one arm at a time, packaged engine, full mesh:
+**Hardware floods** ([analysis/flood-hw.txt](m12-floods/analysis/flood-hw.txt)), 1.24M frames/s, one arm at a time, packaged engine, full mesh:
 
 | arm | frames/s at XDP | ns/frame | sessions that flapped |
 |---|---|---|---|
@@ -35,7 +35,7 @@ Plain BFD is cleartext and replayable, so an on-link attacker without a key can 
 | H moved address, real discriminator | 1.18M | 274 | 1, the target |
 | I real pair, churning timers | 1.20M | 304 | 1, the target |
 
-The engine used 3-5% of a core throughout. F's collateral came from the switch: its CS6 queue is strict priority, and bfdd sends its IPv6 echo unmarked, so those echoes shared the flood's queue ([analysis/F-flood.txt](../../milestones/12-bare-metal/analysis/F-flood.txt)). Fixed in FRR as FRRouting/frr#23495 (`bfdd-echo6-tclass`); a second bug, echo sockets never opened for sessions enabled after startup, is #23496.
+The engine used 3-5% of a core throughout. F's collateral came from the switch: its CS6 queue is strict priority, and bfdd sends its IPv6 echo unmarked, so those echoes shared the flood's queue ([analysis/F-flood.txt](m12-floods/analysis/F-flood.txt)). Fixed in FRR as FRRouting/frr#23495 (`bfdd-echo6-tclass`); a second bug, echo sockets never opened for sessions enabled after startup, is #23496.
 
 **The hostile hour.** Line-rate flood rotating through five attack types, plus a FIFO 99 hog, CPU and timer load, and memory to 110% with swap. Down events counted on the peer:
 
@@ -55,44 +55,44 @@ The engine held its deadline reservation, took no major fault and the dead-man g
 1. **HMAC.** The blog says keyed SHA1 is implemented as HMAC, matching bfdd. `main` PR #38 (2026-10-31) added RFC 5880 s6.7.4 SHA1 beside it. See part 6.
 2. **FRR status.** The blog counts 11 merged FRR fixes and six open as of 2026-10-03. Not re-checked for this file.
 3. **The 1024-session floods** and the VM-mesh numbers for the auth budget (half a million bad packets hashed 248 times) are in the blog and on `main`, not on this branch.
-4. **M9.** `m9-flood.md` sits in `tools/matrix/` but is not a support-matrix arm, and `tools/matrix/README.md` does not mention it.
+4. **M9.** `m9-flood.md` sat in `tools/matrix/` but is not a support-matrix arm, and that folder's README does not mention it. It now sits in `vm-floods/` with the script it describes.
 
 ## Scripts that do not run as committed
 
-- [tools/measure/m9-flood.py](../../tools/measure/m9-flood.py) builds the old arms C and D; `m9-flood.md` says the corrected arms differ, so the committed script cannot reproduce the corrected tables.
-- [milestones/12-bare-metal/tools/flood_hw.py](../../milestones/12-bare-metal/tools/flood_hw.py) loads `/home/w453y/testbed/m9_frames_hw.py`; the file sits beside it.
-- [hsoak.sh](../../milestones/12-bare-metal/tools/hsoak.sh) writes to `tools/runs/`; [iso.sh](../../milestones/12-bare-metal/tools/iso.sh), [iso2.sh](../../milestones/12-bare-metal/tools/iso2.sh) and `hsoak.sh` read `/tmp/fA.cfg` to `/tmp/fE.cfg`, which nothing on the branch writes (`flood_hw.py` writes `/tmp/f.cfg`).
+- [vm-floods/m9-flood.py](vm-floods/m9-flood.py) builds the old arms C and D; `m9-flood.md` says the corrected arms differ, so the committed script cannot reproduce the corrected tables.
+- [m12-floods/tools/flood_hw.py](m12-floods/tools/flood_hw.py) loads `/home/w453y/testbed/m9_frames_hw.py`; the file sits beside it.
+- [hsoak.sh](m12-floods/tools/hsoak.sh) writes to `tools/runs/`; [iso.sh](m12-floods/tools/iso.sh), [iso2.sh](m12-floods/tools/iso2.sh) and `hsoak.sh` read `/tmp/fA.cfg` to `/tmp/fE.cfg`, which nothing on the branch writes (`flood_hw.py` writes `/tmp/f.cfg`).
 
 ## Evidence
 
-Folder READMEs: [milestones/12-bare-metal/README.md](../../milestones/12-bare-metal/README.md) (sections "Later the same day", "Under attack", "A neighbour that holds the key"), [tools/measure/README.md](../../tools/measure/README.md)
+Folder READMEs: [09-real-hardware/m12-bare-metal/README.md](../09-real-hardware/m12-bare-metal/README.md) (sections "Later the same day", "Under attack", "A neighbour that holds the key"), [tools/measure/README.md](../tools/measure/README.md) The m12 README names these files by their paths inside `milestones/12-bare-metal`; [m12-floods/](m12-floods/) keeps that layout (`runs/`, `analysis/`, `tools/`).
 
-25 files, each where it sits on the branch.
+25 files. "Was" is the path before the 2026-12-12 restructure, for old links.
 
-| File | Type | Size |
-|---|---|---|
-| [milestones/12-bare-metal/analysis/F-flood.txt](../../milestones/12-bare-metal/analysis/F-flood.txt) | text | 5.7 KB |
-| [milestones/12-bare-metal/analysis/flood-hw.txt](../../milestones/12-bare-metal/analysis/flood-hw.txt) | text | 3.0 KB |
-| [milestones/12-bare-metal/runs/H1-hostile-hour/flood.txt](../../milestones/12-bare-metal/runs/H1-hostile-hour/flood.txt) | text | 2.7 KB |
-| [milestones/12-bare-metal/runs/H1-hostile-hour/log](../../milestones/12-bare-metal/runs/H1-hostile-hour/log) | log | 2.3 KB |
-| [milestones/12-bare-metal/runs/H1-hostile-hour/samples](../../milestones/12-bare-metal/runs/H1-hostile-hour/samples) | text | 12.8 KB |
-| [milestones/12-bare-metal/runs/H1-hostile-hour/stress.txt](../../milestones/12-bare-metal/runs/H1-hostile-hour/stress.txt) | text | 2.3 KB |
-| [milestones/12-bare-metal/runs/H2-hostile-hour/flood.txt](../../milestones/12-bare-metal/runs/H2-hostile-hour/flood.txt) | text | 2.7 KB |
-| [milestones/12-bare-metal/runs/H2-hostile-hour/log](../../milestones/12-bare-metal/runs/H2-hostile-hour/log) | log | 2.2 KB |
-| [milestones/12-bare-metal/runs/H2-hostile-hour/samples](../../milestones/12-bare-metal/runs/H2-hostile-hour/samples) | text | 13.0 KB |
-| [milestones/12-bare-metal/runs/H2-hostile-hour/stress.txt](../../milestones/12-bare-metal/runs/H2-hostile-hour/stress.txt) | text | 2.5 KB |
-| [milestones/12-bare-metal/runs/H3-hostile-hour-spread/flood.txt](../../milestones/12-bare-metal/runs/H3-hostile-hour-spread/flood.txt) | text | 2.7 KB |
-| [milestones/12-bare-metal/runs/H3-hostile-hour-spread/log](../../milestones/12-bare-metal/runs/H3-hostile-hour-spread/log) | log | 2.3 KB |
-| [milestones/12-bare-metal/runs/H3-hostile-hour-spread/samples](../../milestones/12-bare-metal/runs/H3-hostile-hour-spread/samples) | text | 12.9 KB |
-| [milestones/12-bare-metal/runs/H3-hostile-hour-spread/stress.txt](../../milestones/12-bare-metal/runs/H3-hostile-hour-spread/stress.txt) | text | 2.3 KB |
-| [milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/flood.txt](../../milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/flood.txt) | text | 2.7 KB |
-| [milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/log](../../milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/log) | log | 2.4 KB |
-| [milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/samples](../../milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/samples) | text | 12.9 KB |
-| [milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/stress.txt](../../milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/stress.txt) | text | 2.3 KB |
-| [milestones/12-bare-metal/tools/flood_hw.py](../../milestones/12-bare-metal/tools/flood_hw.py) | Python | 4.6 KB |
-| [milestones/12-bare-metal/tools/hsoak.sh](../../milestones/12-bare-metal/tools/hsoak.sh) | shell | 2.8 KB |
-| [milestones/12-bare-metal/tools/iso.sh](../../milestones/12-bare-metal/tools/iso.sh) | shell | 1018 B |
-| [milestones/12-bare-metal/tools/iso2.sh](../../milestones/12-bare-metal/tools/iso2.sh) | shell | 1.2 KB |
-| [milestones/12-bare-metal/tools/m9_frames_hw.py](../../milestones/12-bare-metal/tools/m9_frames_hw.py) | Python | 5.8 KB |
-| [tools/matrix/m9-flood.md](../../tools/matrix/m9-flood.md) | notes | 12.5 KB |
-| [tools/measure/m9-flood.py](../../tools/measure/m9-flood.py) | Python | 11.8 KB |
+| File | Was | Type | Size |
+|---|---|---|---|
+| [m12-floods/analysis/F-flood.txt](m12-floods/analysis/F-flood.txt) | `milestones/12-bare-metal/analysis/F-flood.txt` | text | 5.7 KB |
+| [m12-floods/analysis/flood-hw.txt](m12-floods/analysis/flood-hw.txt) | `milestones/12-bare-metal/analysis/flood-hw.txt` | text | 3.0 KB |
+| [m12-floods/runs/H1-hostile-hour/flood.txt](m12-floods/runs/H1-hostile-hour/flood.txt) | `milestones/12-bare-metal/runs/H1-hostile-hour/flood.txt` | text | 2.7 KB |
+| [m12-floods/runs/H1-hostile-hour/log](m12-floods/runs/H1-hostile-hour/log) | `milestones/12-bare-metal/runs/H1-hostile-hour/log` | log | 2.3 KB |
+| [m12-floods/runs/H1-hostile-hour/samples](m12-floods/runs/H1-hostile-hour/samples) | `milestones/12-bare-metal/runs/H1-hostile-hour/samples` | text | 12.8 KB |
+| [m12-floods/runs/H1-hostile-hour/stress.txt](m12-floods/runs/H1-hostile-hour/stress.txt) | `milestones/12-bare-metal/runs/H1-hostile-hour/stress.txt` | text | 2.3 KB |
+| [m12-floods/runs/H2-hostile-hour/flood.txt](m12-floods/runs/H2-hostile-hour/flood.txt) | `milestones/12-bare-metal/runs/H2-hostile-hour/flood.txt` | text | 2.7 KB |
+| [m12-floods/runs/H2-hostile-hour/log](m12-floods/runs/H2-hostile-hour/log) | `milestones/12-bare-metal/runs/H2-hostile-hour/log` | log | 2.2 KB |
+| [m12-floods/runs/H2-hostile-hour/samples](m12-floods/runs/H2-hostile-hour/samples) | `milestones/12-bare-metal/runs/H2-hostile-hour/samples` | text | 13.0 KB |
+| [m12-floods/runs/H2-hostile-hour/stress.txt](m12-floods/runs/H2-hostile-hour/stress.txt) | `milestones/12-bare-metal/runs/H2-hostile-hour/stress.txt` | text | 2.5 KB |
+| [m12-floods/runs/H3-hostile-hour-spread/flood.txt](m12-floods/runs/H3-hostile-hour-spread/flood.txt) | `milestones/12-bare-metal/runs/H3-hostile-hour-spread/flood.txt` | text | 2.7 KB |
+| [m12-floods/runs/H3-hostile-hour-spread/log](m12-floods/runs/H3-hostile-hour-spread/log) | `milestones/12-bare-metal/runs/H3-hostile-hour-spread/log` | log | 2.3 KB |
+| [m12-floods/runs/H3-hostile-hour-spread/samples](m12-floods/runs/H3-hostile-hour-spread/samples) | `milestones/12-bare-metal/runs/H3-hostile-hour-spread/samples` | text | 12.9 KB |
+| [m12-floods/runs/H3-hostile-hour-spread/stress.txt](m12-floods/runs/H3-hostile-hour-spread/stress.txt) | `milestones/12-bare-metal/runs/H3-hostile-hour-spread/stress.txt` | text | 2.3 KB |
+| [m12-floods/runs/H4-hostile-hour-all-fixes/flood.txt](m12-floods/runs/H4-hostile-hour-all-fixes/flood.txt) | `milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/flood.txt` | text | 2.7 KB |
+| [m12-floods/runs/H4-hostile-hour-all-fixes/log](m12-floods/runs/H4-hostile-hour-all-fixes/log) | `milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/log` | log | 2.4 KB |
+| [m12-floods/runs/H4-hostile-hour-all-fixes/samples](m12-floods/runs/H4-hostile-hour-all-fixes/samples) | `milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/samples` | text | 12.9 KB |
+| [m12-floods/runs/H4-hostile-hour-all-fixes/stress.txt](m12-floods/runs/H4-hostile-hour-all-fixes/stress.txt) | `milestones/12-bare-metal/runs/H4-hostile-hour-all-fixes/stress.txt` | text | 2.3 KB |
+| [m12-floods/tools/flood_hw.py](m12-floods/tools/flood_hw.py) | `milestones/12-bare-metal/tools/flood_hw.py` | Python | 4.6 KB |
+| [m12-floods/tools/hsoak.sh](m12-floods/tools/hsoak.sh) | `milestones/12-bare-metal/tools/hsoak.sh` | shell | 2.8 KB |
+| [m12-floods/tools/iso.sh](m12-floods/tools/iso.sh) | `milestones/12-bare-metal/tools/iso.sh` | shell | 1018 B |
+| [m12-floods/tools/iso2.sh](m12-floods/tools/iso2.sh) | `milestones/12-bare-metal/tools/iso2.sh` | shell | 1.2 KB |
+| [m12-floods/tools/m9_frames_hw.py](m12-floods/tools/m9_frames_hw.py) | `milestones/12-bare-metal/tools/m9_frames_hw.py` | Python | 5.8 KB |
+| [vm-floods/m9-flood.md](vm-floods/m9-flood.md) | `tools/matrix/m9-flood.md` | notes | 12.5 KB |
+| [vm-floods/m9-flood.py](vm-floods/m9-flood.py) | `tools/measure/m9-flood.py` | Python | 11.8 KB |

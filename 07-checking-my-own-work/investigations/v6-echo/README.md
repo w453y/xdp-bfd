@@ -1,6 +1,6 @@
 # IPv6 echo origination
 
-The m8b originator was v4 only. `milestones/08-echo/README.md` recorded the
+The m8b originator was v4 only. `05-ipv6-echo-multihop/m8-echo/README.md` recorded the
 reason as a property of the kernel: that a self-addressed IPv6 packet is
 not looped by a neighbour's forwarding plane the way a v4 one is, which is
 why FRR reflects v6 echo in software instead. That was inferred from FRR's

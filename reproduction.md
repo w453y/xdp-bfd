@@ -141,7 +141,7 @@ tshark -r <file>.pcap -Y "ip.src==<dut-ip> && udp.dstport==3784" \
       NR,a[int(NR*.5)],a[int(NR*.99)],a[int(NR*.999)],a[NR]}'
 ```
 
-Report the full tail (p99, p999, max), not just p99. The central finding of the baseline is that p99 stays healthy while max exceeds the detect budget by 25-30x; averages and mid percentiles hide exactly the events that kill sessions. benchmarks/charts/make_chart.py builds the survival-function plot from files of these gaps.
+Report the full tail (p99, p999, max), not just p99. The central finding of the baseline is that p99 stays healthy while max exceeds the detect budget by 25-30x; averages and mid percentiles hide exactly the events that kill sessions. 03-results-frr-hardening/benchmarks/charts/make_chart.py builds the survival-function plot from files of these gaps.
 
 ## 5. Building and running xdp-bfd
 
@@ -218,7 +218,7 @@ systemd start-rate limit when cycling fast: `systemctl reset-failed frr`
 between restarts, or the second start is refused and the session
 genuinely drops.
 
-Hardening harnesses (milestones/05-abi-refactor): three standalone injection
+Hardening harnesses (03-results-frr-hardening/abi-refactor): three standalone injection
 scripts reproduce the review-pass verifications against a live session.
 `spoof_options.py` (run on the peer or chaos host) injects 200 optioned
 packets with valid discriminators; expect the loader's `rej` counter
@@ -246,7 +246,7 @@ send and accept periods.
 **The peer needs three merged-or-pending bfdd fixes** for the restart
 cases to behave: FRRouting/frr#23281 (sequence window), #23282 (a
 keychain with no usable key), #23284 (`your_disc == 0` tested against the
-packet's State field). Everything in milestones/10-auth was measured
+packet's State field). Everything in 06-demand-auth-restart/m10-auth was measured
 against a peer carrying all three.
 
 Configure the key chain on both ends. The algorithm is the trap:
@@ -311,7 +311,7 @@ the clock run. The `accept` period of the outgoing key must outlast the
 ```
 
 Expect the key id on the wire to change with no state change and no gap
-larger than the session interval. `milestones/10-auth/keyroll.pcap.gz` is
+larger than the session interval. `06-demand-auth-restart/m10-auth/keyroll.pcap.gz` is
 one such handover across 329 seconds.
 
 Do not expect a demanding session to notice a key change at all. Neither
@@ -319,7 +319,7 @@ side transmits, so neither receives anything to reject, and detection is
 held on both. Pair demand with echo if the session needs to notice
 anything.
 
-The flap matrix is driven by `milestones/10-auth/eventA.sh` and
+The flap matrix is driven by `06-demand-auth-restart/m10-auth/eventA.sh` and
 `eventB.sh`, which capture on the hypervisor bridge and snapshot both
 ends either side of the restart. `timeline.sh` turns either capture into
 a per-session state timeline.

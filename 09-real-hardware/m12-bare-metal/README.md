@@ -75,7 +75,7 @@ events after the stress had stopped.
 
 The VMs never ran the ladder with the gate; it came in with m11, after m7's
 64-session runs. m11 chose its 1 s bound from the loop's gap histogram on
-an idle mesh (worst 16-32 ms). `investigations/starved-detection/` had
+an idle mesh (worst 16-32 ms). `07-checking-my-own-work/investigations/starved-detection/` had
 already measured what the loop does under L4: it runs once per RT
 throttling period, about 945 ms apart. The two were never put side by side.
 
@@ -168,7 +168,7 @@ with no down event on the peer, and a reload handed over in 18 ms.
 
 **Floods.** The m9 frames, re-targeted, from m3 with `trafgen` at up to
 1.24M frames/s (line rate for these sizes on 1G), 10 s per arm, against
-the packaged engine and the full mesh. `flood-hw.txt`.
+the packaged engine and the full mesh. [flood-hw.txt](../../10-under-attack/m12-floods/analysis/flood-hw.txt).
 
 | arm | frames/s at XDP | ns/frame | sessions that flapped |
 |---|---|---|---|
@@ -191,7 +191,7 @@ strict-priority queue because it is CS6, and so does bfdd's IPv4 echo, but
 bfdd sends its IPv6 echo unmarked, so it shared the flood's queue: a third
 of those echoes never reached the DUT (the program's own counters account
 for every one that did). At 395k and 590k frames/s the same arm flapped
-nothing. `F-flood.txt` has the per-second echo counts.
+nothing. [F-flood.txt](../../10-under-attack/m12-floods/analysis/F-flood.txt) has the per-second echo counts.
 
 ## Reply latency: the NIC's PCIe link
 
@@ -278,7 +278,7 @@ core, the minute's stats dump included.
 The question, from a network engineer: what does an XDP fast path with no
 SmartNIC do when the host is flooded and its CPU and memory are choked at the
 same time? The floods above ran 10 s each on an otherwise idle box. Here,
-`tools/hsoak.sh`: an hour, m3 flooding m1's port at line rate throughout,
+[hsoak.sh](../../10-under-attack/m12-floods/tools/hsoak.sh): an hour, m3 flooding m1's port at line rate throughout,
 rotating every minute through A-E (plain UDP, wrong TTL, malformed, unknown
 pair, wrong discriminator), while m1 ran a different `stress-ng` every 5
 minutes: a FIFO 99 hog on every thread; CPU and timers; memory at 95% and at
@@ -306,7 +306,7 @@ By phase:
 The engine itself never wavered: on its deadline reservation throughout, no
 major fault, nothing swapped, the dead-man gate never held. What failed was
 m1's receive path, in three layers, found one at a time with 60 s cases
-(`tools/iso.sh`, `tools/iso2.sh`):
+([iso.sh](../../10-under-attack/m12-floods/tools/iso.sh), [iso2.sh](../../10-under-attack/m12-floods/tools/iso2.sh)):
 
 1. **Other traffic up the stack on the RX CPU.** Arm A, plain UDP, is passed
    to the stack. igb hashes UDP on addresses only, so it all lands on one
@@ -426,3 +426,4 @@ bfdds in a topotest left every session at 7-10 ms.
   turnaround from the mirror) and `rxts.py` (NIC against kernel receive
   time).
 - `runs/lat-*` - each latency arm's log, per class.
+- The flood and hostile-hour files (runs H1 to H4, `F-flood.txt`, `flood-hw.txt`, `flood_hw.py`, `hsoak.sh`, `iso.sh`, `iso2.sh`, `m9_frames_hw.py`) are in [10-under-attack/m12-floods/](../../10-under-attack/m12-floods/) with the same layout.

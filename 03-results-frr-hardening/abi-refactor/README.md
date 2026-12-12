@@ -114,7 +114,7 @@ deliberate tradeoff over parsing UDP at ihl*4 to narrow the drop:
 legitimate optioned UDP on a BFD link is a null set and IP options
 are effectively extinct in real traffic.
 
-Verified (milestones/05-abi-refactor/spoof_options.py): 200 optioned packets
+Verified (03-results-frr-hardening/abi-refactor/spoof_options.py): 200 optioned packets
 (ihl=6, TTL 255, correct discriminators) injected at a live 3x10ms
 session. stats idx 3 climbed 0 -> 200 (every packet dropped and
 counted), session uptime held across the injection (5:47 -> 6:19, no
@@ -151,7 +151,7 @@ down (its first branch), so the bad-frame path behaves identically
 to every other disconnect in default mode; the hold/adopt behavior
 applies only when --dp-hold is set.
 
-Verified (milestones/05-abi-refactor/bad_frame.py): a harness connects to the
+Verified (03-results-frr-hardening/abi-refactor/bad_frame.py): a harness connects to the
 dplane listener as a fake bfdd and sends a header with an invalid
 length field. Engine logs "bad frame length 0, dropping connection"
 and the harness's recv returns b'' (orderly close from the engine),
@@ -165,7 +165,7 @@ directly.
 
 ## Test results
 
-### Full regression (milestones/05-abi-refactor/, regress-abi.pcap)
+### Full regression (03-results-frr-hardening/abi-refactor/, regress-abi.pcap)
 
 Stress ladder on bfd-dut, session 3x10ms, kernel-tx mode, host-side
 capture. Inter-packet gaps, dut -> peer:
@@ -188,7 +188,7 @@ hold-expiry teardown from a rate-limited first attempt, graceful
 restart bring-up, engine stop for the loader test, final bring-up).
 None fall inside stress windows.
 
-### Graceful restart (dp-hold window, milestones/05-abi-refactor/hold.txt)
+### Graceful restart (dp-hold window, 03-results-frr-hardening/abi-refactor/hold.txt)
 
 Engine with --dp-hold 30, two back-to-back FRR restarts. Engine log
 shows hold + adopt on both cycles (lid 3921861556 -> 2495252149 ->
@@ -209,7 +209,7 @@ calling the function the timeout path exercised.
 Two consecutive 5s bfd_loader runs on fresh files:
 `grep -c epoch events.csv observer.csv` -> 1 and 1.
 
-### Echo trim (milestones/05-abi-refactor/trim.pcap, spoof_long.py)
+### Echo trim (03-results-frr-hardening/abi-refactor/trim.pcap, spoof_long.py)
 
 One valid 76-byte control packet (24 BFD bytes + 10 pad, TTL 255,
 correct discriminators) injected from bfd-peer via spoof_long.py.
@@ -219,14 +219,14 @@ recomputed checksum, and the session stayed up. The injection passing
 GTSM and demux and being echoed also re-validates the demux path
 adjacent to the edit.
 
-### IP-options bypass (milestones/05-abi-refactor/spoof_options.py)
+### IP-options bypass (03-results-frr-hardening/abi-refactor/spoof_options.py)
 
 200 optioned packets injected at a live session: stats idx 3 climbed
 0 -> 200, uptime held (5:47 -> 6:19, no reset). Drop counter is the
 delivery proof (count() runs only on packets that reach the XDP
 program). See section 7.
 
-### Bad frame length (milestones/05-abi-refactor/bad_frame.py)
+### Bad frame length (03-results-frr-hardening/abi-refactor/bad_frame.py)
 
 Fake-bfdd harness sends an invalid-length header: engine logs "bad
 frame length 0, dropping connection", harness recv returns b'' (engine

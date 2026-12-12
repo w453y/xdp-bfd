@@ -5,7 +5,7 @@ independently on the wire.
 
 ## What this measures
 
-`investigations/sweep-ladder/` established that in engine mode detection is entirely
+`07-checking-my-own-work/investigations/sweep-ladder/` established that in engine mode detection is entirely
 userspace. The only diag 1 transition is `fsm_detect` in `src/engine/fsm.c`, and
 the kernel sweep's output (clear `st->alive`, emit a ringbuf event) has no
 consumer in engine mode. Every number in that directory was taken at idle.
@@ -70,7 +70,7 @@ self-report and an external capture agree on all ten samples. Row 04 is the only
 one more than a transmit interval away from the budget.
 
 At idle, the same sweep interval gives a mean overshoot of 1.36ms
-(`investigations/sweep-ladder/`). Starved, detection runs about 31x the 30ms budget it
+(`07-checking-my-own-work/investigations/sweep-ladder/`). Starved, detection runs about 31x the 30ms budget it
 exists to enforce.
 
 ## The bound is the kernel's, not the engine's
@@ -135,12 +135,12 @@ bfdd. Making the kernel a real detector needs a ringbuf consumer, which is
 
 ## Two documents corrected 2026-09-02
 
-The root `README.md` and `benchmarks/README.md` result 2 both attributed
+`archive-overview.md` (then the root README) and `03-results-frr-hardening/benchmarks/README.md` result 2 both attributed
 detection overshoot to 5ms sweep quantization and described detection as
-kernel-side. `investigations/sweep-ladder/` falsified the first and this document the
+kernel-side. `07-checking-my-own-work/investigations/sweep-ladder/` falsified the first and this document the
 second. Both now say the overshoot is bounded by the loop tick, and that the
 transition and the notification to bfdd run in the loop being starved rather
-than independently of it. `milestones/01-baseline/` carried the same quantization claim
+than independently of it. `01-why-software-bfd-flaps/m1-baseline/` carried the same quantization claim
 and was corrected with them. The measurements in all three were never in
 doubt; only the mechanism named for them.
 

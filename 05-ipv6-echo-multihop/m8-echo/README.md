@@ -126,7 +126,7 @@ where the reflector touches session state.
 Built as a branch in the XDP RX parser ahead of the control-port
 check, plus the echo_peers map and a dedicated reflected-echo counter
 (bfd_stats slot 4). Validated on the wire in both directions with an
-engine-free injector (milestones/08-echo/echo_inject.py, self-addressed
+engine-free injector (05-ipv6-echo-multihop/m8-echo/echo_inject.py, self-addressed
 UDP/3785 to the DUT's MAC, nonce in the trailing payload word), DUT
 ip_forward = 0 throughout:
 
@@ -140,7 +140,7 @@ as a martian; that the frames return proves the XDP program, not the
 stack, reflected them. Confirmed from two independent vantages: the
 injecting host (bfd-chaos) receiving the reflections, and the Proxmox
 bridge (vmbr3) seeing the DUT's MAC source the TTL-254 frames
-(milestones/08-echo/echo-reflect-host.pcap).
+(05-ipv6-echo-multihop/m8-echo/echo-reflect-host.pcap).
 
 Observability note: a reflection is an XDP_TX, which bounces below the
 AF_PACKET hook, so tcpdump on the DUT itself sees neither the inbound
@@ -334,7 +334,7 @@ state is simply wrong. active now means the negotiated interval is
 non-zero rather than the family is v4. A grep for the pattern across
 src/ found no third.
 
-Validated on the wire in investigations/v6-echo: one config, 15s per arm at a
+Validated on the wire in 07-checking-my-own-work/investigations/v6-echo: one config, 15s per arm at a
 50ms interval, changing only the neighbour's sysctl between them.
 With forwarding off, 295 sent, all 295 carrying a valid UDP checksum
 as judged by tcpdump rather than by our own fold, and none returned.
@@ -578,7 +578,7 @@ m8b (originator/detector), as run:
   the note at the end of section 5.
 
 m8b over IPv6, as run (tests/v6_echo_wire.py, evidence in
-investigations/v6-echo):
+07-checking-my-own-work/investigations/v6-echo):
 - Establish first that the loop exists at all: inject a self-addressed
   v6 echo at a neighbour with forwarding on and confirm it returns at
   hop limit 254, with a v4 arm in the same rig as a positive control

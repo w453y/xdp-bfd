@@ -70,7 +70,7 @@ This milestone makes concurrent sessions correct and proves two.
 Post-merge, rerun at 16 concurrent sessions (8 per peer VM via
 secondary addresses): 0 flaps under L3 stress, mass-kill of 8
 detected at 30.5-32.8ms with no batch drift, surviving 8 untouched.
-Evidence: bfd-m6-16sess-L3.pcap, scale-16.txt (includes FRR
+Evidence: bfd-m6-16sess-L3.pcap.gz, scale-16.txt (includes FRR
 peer-identity operational findings).
 
 ## Scale follow-up, 64 sessions

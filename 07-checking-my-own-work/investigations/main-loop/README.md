@@ -14,7 +14,7 @@ pass, before any of it.
 Three costs followed from that shape.
 
 `SO_RCVTIMEO` sleeps on the jiffy timer wheel, so a tick under one jiffy was
-rounded up and the loop ran no faster. `investigations/tick-ladder/` measures it: at
+rounded up and the loop ran no faster. `07-checking-my-own-work/investigations/tick-ladder/` measures it: at
 `--tick-us 200` the loop period sat at 1024-2047us, the same as at 1000us.
 
 The blocking wait was on the v4 socket alone, so a v6 packet arriving just
@@ -87,7 +87,7 @@ per-pass ratios above are, and the CPU figures were taken without `strace`
 attached.
 
 Detection overshoot is unaffected by all four commits: the 200us arm of
-`investigations/tick-ladder/` was rerun afterwards and gave the same 0.09ms mean and
+`07-checking-my-own-work/investigations/tick-ladder/` was rerun afterwards and gave the same 0.09ms mean and
 0.06ms sd from a different set of samples.
 
 ## The ringbuf still has no consumer
@@ -100,7 +100,7 @@ Both are now falsified:
 - *Cost.* The review counted about 32k map-lookup syscalls per second at idle.
   That is now one syscall per pass, independent of session count.
 - *Quantization.* Detection notice was said to be quantized by the poll tick on
-  top of the sweep. `investigations/sweep-ladder/` showed the sweep contributes nothing in
+  top of the sweep. `07-checking-my-own-work/investigations/sweep-ladder/` showed the sweep contributes nothing in
   engine mode, and overshoot at a 200us tick is 0.09ms, 0.3% of a 30ms budget.
 
 So it is not done, deliberately. Two conditions would change that, and neither
@@ -115,7 +115,7 @@ lifting the 64-session cap, which is a port-range limit needing its own work
 (multiple port blocks or a shared source port, plus hash demux maps).
 
 **If the reader moves off the main loop.** Under RT starvation detection takes
-about 950ms because `fsm_detect` cannot run (`investigations/starved-detection/`). The
+about 950ms because `fsm_detect` cannot run (`07-checking-my-own-work/investigations/starved-detection/`). The
 kernel's verdict is already correct and already in the ring during that window.
 Consuming it from the same starved loop changes nothing, since the reader is
 starved too. Consuming it from a separate schedulable entity would let the

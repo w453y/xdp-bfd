@@ -153,4 +153,4 @@ validated on its own socket path; the two were not exercised
 simultaneously at scale. The 64-session ladder was not re-run with
 multihop sessions present, so the cost of the always-on additions at
 the session cap is measured only for the single-hop case (see
-milestones/08-echo for the method).
+05-ipv6-echo-multihop/m8-echo for the method).

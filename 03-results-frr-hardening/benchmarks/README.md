@@ -41,7 +41,7 @@ This is the tradeoff: ~1.3ms of idle detection granularity for
 scheduler immunity (see result 1). Mean 1.3ms over floor, max spread 2.4ms.
 
 CORRECTED 2026-09-02: this passage previously attributed the ~1.3ms to
-quantization by the 5ms bpf_timer sweep. `investigations/sweep-ladder/` falsified
+quantization by the 5ms bpf_timer sweep. `07-checking-my-own-work/investigations/sweep-ladder/` falsified
 that. The trend is inverted - a shorter sweep gives a LARGER mean - the
 5000us arm never exceeds 2.92ms where sweep phase alone would spread it
 over [0, 5ms), and the 100000us falsification arm produced a 2.58ms

@@ -45,7 +45,7 @@ control plane that is alive but making no progress presents Up sessions
 to the whole network indefinitely. That is the exact lie BFD exists to
 prevent, arriving by way of the optimisation.
 
-[`investigations/wedged-ktx`](../investigations/wedged-ktx/) measured
+[`07-checking-my-own-work/investigations/wedged-ktx`](../investigations/wedged-ktx/) measured
 this in August and it still holds. With the engine held in `T` state for
 fifteen seconds, 55 of 64 sessions stayed Up with the peer receiving at
 full rate, 455 control packets over a 20 second window on a 50ms

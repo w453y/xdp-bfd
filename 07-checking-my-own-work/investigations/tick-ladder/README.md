@@ -6,7 +6,7 @@ timerfd that replaced it.
 
 ## What this measures
 
-`investigations/sweep-ladder/` falsified the README's claim that detection overshoot comes
+`07-checking-my-own-work/investigations/sweep-ladder/` falsified the README's claim that detection overshoot comes
 from the 5ms kernel sweep: a 100ms sweep gave the same 1-2ms overshoot, and the
 code confirmed the sweep's output has no consumer in engine mode. Detection is
 `fsm_detect`, called once per pass of the userspace main loop.

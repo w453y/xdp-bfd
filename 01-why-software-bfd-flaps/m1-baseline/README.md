@@ -46,7 +46,7 @@ started on the peer to create true failures:
 - True-death detection latency: 33-34ms (30ms RFC budget plus the
   userspace loop's one-jiffy bound), stable under stress. CORRECTED
   2026-09-02: this read "<=5ms sweep quantization" until
-  `investigations/sweep-ladder/` falsified that attribution - its 100ms
+  `07-checking-my-own-work/investigations/sweep-ladder/` falsified that attribution - its 100ms
   falsification arm produced a 2.58ms maximum, which a 100ms quantizer
   cannot do. The latency is unchanged; the mechanism named for it was
   wrong.
